@@ -154,7 +154,9 @@ const text = (route) => htmlFor(route).replace(/<script[\s\S]*?<\/script>/g, '')
 
 test('no page describes 1.x behaviour as current', () => {
   for (const route of [...pages, '/support/']) {
-    assert.doesNotMatch(text(route), /14-day|full-access trial|read-only|Open Beauty Facts|Routine Snapshot|ingredient compatibility|1\.0\.1|\$9\.99/i, route);
+    // Content Rights keeps one dated, historical acknowledgement of Open Beauty Facts (ODbL); nothing else may mention it.
+    const body = text(route).replace(/Historical data source .*?records we retain privately\./, '');
+    assert.doesNotMatch(body, /14-day|full-access trial|read-only|Open Beauty Facts|Routine Snapshot|ingredient compatibility|1\.0\.1|\$9\.99/i, route);
   }
 });
 
@@ -218,4 +220,11 @@ test('replaced legal pages are preserved as dated, unindexed archives', () => {
 test('release gate: no draft banner or placeholder', { skip: process.env.RELEASE !== '1' }, () => {
   const files = [...pages, '/support/'].map(fileFor).concat(['terms/archive/2026-10-14', 'privacy/archive/2026-11-04', 'content-rights/archive/2026-10-15'].map((p) => path.join(root, p, 'index.html')));
   for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /draft-banner|\[date of publication\]|\[Retention period|to be confirmed/i, file);
+});
+
+test('Content Rights keeps the historical ODbL attribution without presenting the source as current', () => {
+  const body = text('/content-rights/');
+  assert.match(body, /Historical data source/);
+  assert.match(body, /DermaPrivate 2\.0 does not use Open Beauty Facts/);
+  assert.ok(htmlFor('/content-rights/').includes('https://opendatacommons.org/licenses/odbl/1-0/'));
 });

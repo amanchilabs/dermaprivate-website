@@ -1,5 +1,7 @@
 # DermaPrivate Mobile Website Design
 
+> **Historical (2026-12-12):** this design describes DermaPrivate 1.x. Its statements about Open Beauty Facts, the trial and compatibility checks do not apply to DermaPrivate 2.0.
+
 **Date:** 2026-10-14
 **Status:** Approved; local implementation complete (2026-10-14). Production host configuration remains pending.
 
