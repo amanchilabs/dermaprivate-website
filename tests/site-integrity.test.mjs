@@ -219,7 +219,7 @@ test('replaced legal pages are preserved as dated, unindexed archives', () => {
 // Run with RELEASE=1 before publishing: drafts and unfilled fields must not reach the live site.
 test('release gate: no draft banner or placeholder', { skip: process.env.RELEASE !== '1' }, () => {
   const files = [...pages, '/support/'].map(fileFor).concat(['terms/archive/2026-10-14', 'privacy/archive/2026-11-04', 'content-rights/archive/2026-10-15'].map((p) => path.join(root, p, 'index.html')));
-  for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /draft-banner|\[date of publication\]|\[Retention period|to be confirmed/i, file);
+  for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /draft-banner|\[date of publication\]|\[Retention period|to be confirmed|<!-- unapproved:/i, file);
 });
 
 test('Content Rights keeps the historical ODbL attribution without presenting the source as current', () => {
