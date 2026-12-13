@@ -189,13 +189,11 @@ test('terms cover the required subjects and preserve consumer rights', () => {
   assert.match(body, /State of California/);
 });
 
-test('privacy policy names each recipient and does not claim nothing leaves the device', () => {
+test('limited-beta privacy policy names what leaves the device and promises no unavailable feature', () => {
   const body = text('/privacy/');
-  for (const name of ['Supabase', 'Cloudflare', 'Groq', 'Awin', 'Apple', 'Google', 'AmanchiEntitlements']) assert.match(body, new RegExp(name), name);
-  assert.match(body, /Some things do leave your device/);
-  assert.match(body, /up to 30 days/);
-  assert.match(body, /App Lock/);
-  assert.match(body, /progress photos/i);
+  for (const recipient of [/Supabase/, /affiliate network/i, /retailer/i, /email provider/i]) assert.match(body, recipient);
+  assert.match(body, /This beta has no purchases and no AI features/);
+  assert.doesNotMatch(body, /nothing leaves your device|Groq|AmanchiEntitlements|Open Beauty Facts|\[Retention period|to be confirmed/i);
 });
 
 test('beta notice says purchases and AI are unavailable and discloses store feedback data', () => {
