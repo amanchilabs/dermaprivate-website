@@ -13,6 +13,7 @@ const pages = [
   '/ai-data/',
   '/accessibility/',
   '/content-rights/',
+  '/beta-privacy/',
 ];
 const fileFor = (route) => route === '/'
   ? path.join(root, 'index.html')
@@ -37,89 +38,6 @@ test('each public page exists and has a unique www canonical and matching social
   assert.equal(new Set(canonicals).size, pages.length);
 });
 
-test('homepage leads with compatibility and explains owned products, Snapshot, Today, and Journey', () => {
-  const html = htmlFor('/');
-  assert.match(html, /<h1[^>]*>Know what you’re layering\.<\/h1>/i);
-  assert.match(html, /products you already own/i);
-  assert.match(html, /ingredient compatibility/i);
-  assert.match(html, /14-day full-access trial/i);
-  assert.match(html, /skin profile and routine stay on your device by default/i);
-  for (const label of ['Routine Snapshot', 'Today', 'Journey']) assert.match(html, new RegExp(label, 'i'));
-  assert.doesNotMatch(html, /illustrative app preview|role=["']img["'][^>]*illustrative/i);
-});
-
-test('how it works and features explain the compatibility, Today, and Pro gates', () => {
-  const html = htmlFor('/');
-  for (const phrase of ['Know what you’re layering', 'Start with your products', 'Check how products fit together', 'Follow today’s plan', 'Ingredient compatibility', 'A plan for today', 'Journey', 'Optional AI Assist']) {
-    assert.ok(html.toLowerCase().includes(phrase.toLowerCase()), `missing content: ${phrase}`);
-  }
-  assert.match(html, /During the full-access trial and with Pro, use Journey to review your routine history over time/i);
-  assert.match(html, /Ingredient compatibility is included during the full-access trial and after the one-time Pro purchase/i);
-  assert.match(html, /starts 14 days of full access to Pro/);
-  assert.match(html, /\$9\.99 USD/);
-  assert.doesNotMatch(html, /14-day preview|Routine setup, product entry, and daily check-ins are free/i);
-  assert.match(html, /Your skin profile and routine stay on your device by default/i);
-  assert.match(html, /Snapshot is a cosmetic planning tool\. It does not assess or diagnose a skin condition\./i);
-  assert.doesNotMatch(html, /class=["']journey-label["']>\s*0[1-3]\s*[—–-]/i, 'step labels should not repeat their numbered index');
-});
-
-test('homepage uses one current-build hero screenshot and no fabricated UI preview', () => {
-  const html = htmlFor('/');
-  assert.equal((html.match(/class=["']hero-app-screen["']/g) ?? []).length, 1);
-  assert.match(html, /\/assets\/screenshots\/today-routine-build12\.png/);
-  assert.match(html, /alt=["']DermaPrivate Today view/i);
-  assert.match(readFileSync(path.join(root, 'README.md'), 'utf8'), /iPhone 17 Simulator.*1\.0\.1 \(12\).*October 13, 2026/);
-});
-
-test('AI and data use distinguishes the website, local app data, and provider requests', () => {
-  const privacy = htmlFor('/privacy/');
-  const aiData = htmlFor('/ai-data/');
-  assert.match(privacy, /website/i);
-  assert.match(privacy, /mobile app/i);
-  assert.match(aiData, /Groq/i);
-  assert.match(aiData, /BYOK/i);
-  assert.match(aiData, /website/i);
-  assert.match(aiData, /lookup by barcode number/i);
-  assert.match(aiData, /go directly from your device to Open Beauty Facts/i);
-  assert.match(aiData, /accepted iOS build 1\.0\.1 \(13\)/i);
-  assert.doesNotMatch(aiData, /catalog updates|rollout bucket|affiliate links|may earn a commission/i);
-  assert.doesNotMatch(htmlFor('/'), /directly from your device to Groq|direct to Groq/i);
-});
-
-test('Privacy page uses the permanent URL and the supplied effective and updated policy', () => {
-  const html = htmlFor('/privacy/');
-  assert.equal(canonical(html), 'https://www.dermaprivate.app/privacy/');
-  assert.equal(meta(html, 'og:url'), 'https://www.dermaprivate.app/privacy/');
-  assert.match(html, /<h1>Privacy Policy<\/h1>/);
-  assert.match(html, /Effective date:\s*October 15, 2026/i);
-  assert.match(html, /Last updated:\s*November 4, 2026/i);
-  assert.match(html, /Amanchi Labs LLC, doing business as Amanchi Labs/);
-  assert.match(html, /100 most recent entries/);
-  assert.match(html, /14-day full-access trial/);
-  assert.match(html, /trial start time is stored on this device/i);
-  assert.match(html, /Apple App Store on iOS or Google Play on Android/i);
-  assert.match(html, /App Lock controls opening the app and helps conceal app-switcher previews/i);
-  assert.match(html, /does not encrypt local routine records, operating-system backups, or files shared or exported/i);
-  assert.match(html, /cached on the device for 30 days/);
-  assert.match(html, /support@amanchilabs\.com/);
-  for (let section = 1; section <= 16; section++) assert.match(html, new RegExp(`<h2>${section}\\.`), `missing policy section ${section}`);
-});
-
-test('build-13 privacy copy matches product lookup behavior and accurately scopes OBF log evidence', () => {
-  const html = htmlFor('/privacy/');
-  assert.match(html, /checks available local catalogs and its on-device lookup cache/i);
-  assert.match(html, /product-name or routine-step lookup sends only the search text/i);
-  assert.match(html, /barcode lookup sends the barcode to a product endpoint/i);
-  assert.match(html, /go directly from your device to Open Beauty Facts/i);
-  assert.match(html, /30 days/i);
-  assert.match(html, /8 requests per 60 seconds/i);
-  assert.match(html, /lists visitor IP addresses and logs/i);
-  assert.match(html, /three-year storage period/i);
-  assert.match(html, /does not separately specify whether direct API request paths, search text, or barcode values are included/i);
-  assert.match(html, /does not verify the exact configuration or retention applied to each live API request/i);
-  assert.doesNotMatch(html, /Remote product images|remotely hosted product image|affiliate network|may receive commission|Catalog updates/i);
-});
-
 test('support page is reachable, identifies the confirmed contact, and links to privacy details', () => {
   const html = htmlFor('/support/');
   assert.equal(canonical(html), 'https://www.dermaprivate.app/support/');
@@ -136,22 +54,6 @@ test('accessibility page is candid and does not claim untested feature support',
   assert.match(html, /evaluation.*pending|not yet evaluated|review.*pending/i);
   assert.match(html, /accessibility feedback/i);
   assert.doesNotMatch(html, /supports VoiceOver|supports Dynamic Type|fully accessible/i);
-});
-
-test('Content Rights page distinguishes attribution from permission and separates license layers', () => {
-  const html = htmlFor('/content-rights/');
-  assert.match(html, /<h1>DermaPrivate Content Rights &amp; Attribution<\/h1>/);
-  assert.match(html, /Last updated:\s*October 15, 2026/i);
-  assert.match(html, /does not grant visitors permission to reuse third-party materials/i);
-  assert.match(html, /does not.*by itself.*sponsorship, endorsement, certification, or a partnership/i);
-  assert.match(html, /Open Database License \(ODbL\)/i);
-  assert.match(html, /Database Contents License/i);
-  assert.match(html, /Creative Commons Attribution.?ShareAlike/i);
-  assert.match(html, /image.*license.*version|version.*image.*license/i);
-  assert.match(html, /brand-hosted image|publicly accessible.*does not.*permission/i);
-  assert.match(html, /support@amanchilabs\.com/);
-  assert.doesNotMatch(html, /all (?:brand )?images are used with permission|every image is licensed|all third-party content is cleared/i);
-  for (const link of ['https://world.openbeautyfacts.org/', 'https://openfoodfacts.github.io/documentation/docs/Product-Opener/api/tutorials/license-be-on-the-legal-side/', 'https://opendatacommons.org/licenses/odbl/1-0/', 'https://opendatacommons.org/licenses/dbcl/1-0/']) assert.ok(html.includes(link), `missing rights reference ${link}`);
 });
 
 test('all pages share accessible site navigation and a footer with key links', () => {
@@ -248,25 +150,72 @@ test('robots and sitemap use the preferred host and include every information pa
   assert.doesNotMatch(sitemap, /onrender\.com|https:\/\/dermaprivate\.app\//);
 });
 
-test('FAQ reflects current direct brand and Google links without affiliate claims', () => {
-  const html = htmlFor('/');
-  const faq = html.match(/<section id=["']faq["'][\s\S]*?<\/section>/i)?.[0] ?? '';
-  assert.equal((faq.match(/class=["']faq-item["']/g) ?? []).length, 9);
-  for (const phrase of ['Do I have to use Routine Snapshot, or can I build my own routine?', 'What does ingredient compatibility tell me?', 'Is DermaPrivate medical advice?', 'Where is my routine and skin profile stored?', 'What information is sent when I use an online feature?', 'What does AI Assist share, and can it change my routine?', 'Are product links affiliate links?', 'What’s included with Pro, and how does the trial work?', 'Can I add an App Lock?']) assert.ok(faq.includes(phrase), `missing FAQ: ${phrase}`);
-  assert.match(faq, /App Lock is optional and off by default/);
-  assert.match(faq, /does not encrypt information stored or exported/);
-  assert.match(faq, /direct brand website or a Google product search/i);
-  assert.match(faq, /does not configure Rakuten or another affiliate network/i);
-  assert.match(faq, /does not earn commission or purchase attribution/i);
-  assert.doesNotMatch(faq, /may earn a commission|conditional.*affiliate|affiliate status depends/i);
+const text = (route) => htmlFor(route).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<\/?(?:strong|em|a)\b[^>]*>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+test('no page describes 1.x behaviour as current', () => {
+  for (const route of [...pages, '/support/']) {
+    assert.doesNotMatch(text(route), /14-day|full-access trial|read-only|Open Beauty Facts|Routine Snapshot|ingredient compatibility|1\.0\.1|\$9\.99/i, route);
+  }
 });
 
+test('nothing advertises managed AI, a subscription or zero retention', () => {
+  for (const route of [...pages, '/support/']) {
+    const body = text(route);
+    assert.doesNotMatch(body, /complimentary AI is (?:included|available)|we provide (?:the )?AI|monthly|per month|auto-?renew/i, route);
+    assert.doesNotMatch(body, /(?:no|zero) (?:data )?retention(?! option)|nothing (?:ever )?leaves your device/i, route);
+  }
+});
 
-test('ingredient extraction disclosure requires source text and separates user review from verification', () => {
-  const privacy = htmlFor('/privacy/');
-  assert.match(privacy, /brand, exact product name, variant\/market and ingredient declaration text/);
-  assert.match(privacy, /does not include your skin profile or routine history/);
-  assert.match(privacy, /Suggestions start unchecked and require review against your actual product packaging/);
-  assert.match(privacy, /package comparison separately from independent catalog verification/);
-  assert.match(privacy, /save without ingredients without making that confirmation/);
+test('homepage states beta status, limitations and affiliate links', () => {
+  const body = text('/');
+  assert.match(body, /Not yet available in the app stores/);
+  assert.match(body, /beta has no purchases or AI/i);
+  assert.match(body, /affiliate link/i);
+  assert.match(body, /does not diagnose/i);
+  assert.equal((htmlFor('/').match(/class=["']faq-item["']/g) ?? []).length, 9);
+  assert.equal((htmlFor('/').match(/class=["']hero-app-screen["']/g) ?? []).length, 1);
+  assert.match(htmlFor('/'), /\/assets\/screenshots\/welcome-2\.0\.png/);
+});
+
+test('terms cover the required subjects and preserve consumer rights', () => {
+  const body = text('/terms/');
+  for (const subject of ['Who provides DermaPrivate', 'Who may use it', 'Not medical advice', 'Your responsibilities', 'Free features', 'DermaPrivate Pro', 'refunds', 'your own Groq key', 'affiliate', 'shipping', 'backups and recovery', 'Intellectual property', 'Availability', 'Limitation of liability', 'Governing law', 'Changes to these terms', 'Contact']) {
+    assert.ok(body.toLowerCase().includes(subject.toLowerCase()), `terms missing ${subject}`);
+  }
+  assert.match(body, /one-time, non-consumable purchase\. It is not a subscription/);
+  assert.match(body, /European Economic Area and the United Kingdom/);
+  assert.match(body, /State of California/);
+});
+
+test('privacy policy names each recipient and does not claim nothing leaves the device', () => {
+  const body = text('/privacy/');
+  for (const name of ['Supabase', 'Cloudflare', 'Groq', 'Awin', 'Apple', 'Google', 'AmanchiEntitlements']) assert.match(body, new RegExp(name), name);
+  assert.match(body, /Some things do leave your device/);
+  assert.match(body, /up to 30 days/);
+  assert.match(body, /App Lock/);
+  assert.match(body, /progress photos/i);
+});
+
+test('beta notice says purchases and AI are unavailable and discloses store feedback data', () => {
+  const body = text('/beta-privacy/');
+  assert.match(body, /No purchases\./);
+  assert.match(body, /No AI analysis\./);
+  assert.match(body, /TestFlight/);
+  assert.match(body, /crash reports/);
+});
+
+test('replaced legal pages are preserved as dated, unindexed archives', () => {
+  for (const [name, date, marker] of [['terms', '2026-10-14', 'Terms overview'], ['privacy', '2026-11-04', '14-day full-access trial'], ['content-rights', '2026-10-15', 'Open Beauty Facts']]) {
+    const html = readFileSync(path.join(root, name, 'archive', date, 'index.html'), 'utf8');
+    assert.ok(html.includes(marker), `${name} archive lost its text`);
+    assert.match(html, /Archived version\./);
+    assert.match(html, /<meta name="robots" content="noindex">/);
+    assert.ok(htmlFor(`/${name}/`).includes(`/${name}/archive/${date}/`), `${name} does not link its archive`);
+  }
+});
+
+// Run with RELEASE=1 before publishing: drafts and unfilled fields must not reach the live site.
+test('release gate: no draft banner or placeholder', { skip: process.env.RELEASE !== '1' }, () => {
+  const files = [...pages, '/support/'].map(fileFor).concat(['terms/archive/2026-10-14', 'privacy/archive/2026-11-04', 'content-rights/archive/2026-10-15'].map((p) => path.join(root, p, 'index.html')));
+  for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /draft-banner|\[date of publication\]|\[Retention period|to be confirmed/i, file);
 });

@@ -26,13 +26,11 @@ This repository does not add a `render.yaml`; the live service is Dashboard-mana
 
 ## Content evidence and release items
 
-- The AI BYOK path, product lookup, catalog update check, and Pro feature gates were checked against the mobile app source on October 14, 2026. Current product links use direct brand URLs; the website FAQ reflects the owner's confirmation that the current release does not earn commission or purchase attribution from them. The mobile app was not edited.
-- The homepage hero uses `assets/screenshots/today-routine-build12.png`, cropped from the current working-tree QA capture: iPhone 17 Simulator, iOS 26.5, app version/build configuration 1.0.1 (12), captured October 13, 2026. The source capture is recorded in the app QA report; the website crop (368×275 from the top of a 368×800 capture) removes the trial/compatibility preview. The routine text is generic QA data with no profile, name, or key. This does not establish TestFlight or public store availability. No supporting app screenshots are used.
-- Groq's provider-retention summary links to its official [Your Data in GroqCloud](https://console.groq.com/docs/your-data) page; account data-control settings can vary by user.
-- The Accessibility page reports that the app evaluation is incomplete and makes no feature-support claims.
-- Public App Store or Google Play availability and listing URLs have not been confirmed. The site therefore has no store-download link.
-- Website request-log retention at the Render host has not been confirmed; the Privacy Overview says so explicitly.
-- The optional walkthrough video is deferred. Do not add video preloading, analytics, or marketing pixels.
+- The pages describe DermaPrivate 2.0. They were checked against the mobile source `amanchilabs/dermaprivate` at app candidate `0dbc26b` (2026-12-12). The mobile repository is the reference for app behaviour.
+- The homepage hero is the 2.0 welcome screen (`assets/screenshots/welcome-2.0.png`), captured on an iOS simulator with no user data.
+- No store links: 2.0 is not yet available in the app stores.
+- Replaced legal pages are kept, unindexed, under `*/archive/<date of last update>/`.
+- Before publishing: fill `[date of publication]`, remove the `draft-banner` blocks, resolve any bracketed item, then run `RELEASE=1 node --test tests/site-integrity.test.mjs`. Only owner-approved text goes to `main`, which the host deploys.
 
 ## Content and privacy limits
 

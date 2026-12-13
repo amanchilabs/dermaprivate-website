@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbfaf5">
-  <meta name="description" content="Learn what DermaPrivate stores on your device and what information optional app network features send to providers.">
+  <meta name="description" content="What optional AI in DermaPrivate 2.0 sends, to whom, and when.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="DermaPrivate">
-  <meta property="og:title" content="AI and data use — DermaPrivate">
-  <meta property="og:description" content="A plain-language map of local app data, optional BYOK AI, product lookup, and external product links.">
+  <meta property="og:title" content="DermaPrivate AI and Data Use — Amanchi Labs">
+  <meta property="og:description" content="What optional AI in DermaPrivate 2.0 sends, to whom, and when.">
   <meta property="og:url" content="https://www.dermaprivate.app/ai-data/">
   <meta name="twitter:card" content="summary">
   <link rel="canonical" href="https://www.dermaprivate.app/ai-data/">
   <link rel="icon" href="/assets/brand/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
   <link rel="stylesheet" href="/style.css">
-  <title>AI and data use — DermaPrivate</title>
+  <title>DermaPrivate AI and Data Use — Amanchi Labs</title>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -34,7 +34,7 @@
         <details class="nav-group">
           <summary>Privacy &amp; access</summary>
           <div class="nav-dropdown">
-            <a href="/privacy/">Privacy overview</a>
+            <a href="/privacy/">Privacy Policy</a>
             <a href="/ai-data/">AI &amp; data use</a>
             <a href="/ai-setup/">AI setup</a>
             <a href="/accessibility/">Accessibility</a>
@@ -44,6 +44,7 @@
         <details class="nav-group">
           <summary>Support</summary>
           <div class="nav-dropdown">
+            <a href="/support/">Support page</a>
             <a href="mailto:support@amanchilabs.com">Email support</a>
             <a href="mailto:support@amanchilabs.com?subject=Accessibility%20feedback">Accessibility feedback</a>
           </div>
@@ -51,43 +52,29 @@
       </nav>
   </div></header>
   <main id="main-content">
-    <section class="legal-hero"><div class="container"><p class="eyebrow">Mobile app data paths</p><h1>AI and data use</h1><p class="lead">Routine organization is local to your device. When an optional app feature uses a network, its request follows a separate path described below.</p></div></section>
+    <section class="legal-hero"><div class="container"><p class="eyebrow">Mobile app data paths</p><h1>AI and data use</h1><p class="lead">AI is optional. Nothing is sent to an AI provider unless you set it up and confirm a request.</p></div></section>
     <article class="container legal-content">
-      <p class="status-note"><strong>This page describes the mobile app.</strong> Website handling is separate and is covered in the <a href="/privacy/">privacy overview</a>.</p>
-
-      <h2>What stays on your device</h2>
-      <p>The app stores your routine, product shelf, preferences, Routine Snapshot answers, and check-ins on your device by default. A DermaPrivate account is not required. AI keys are stored in secure device storage.</p>
-
-      <h2>Optional AI Assist: device to Groq</h2>
-      <ol>
-        <li>You choose to enable AI Assist and review the information request in the app.</li>
-        <li>The app narrows the request to information relevant to that AI action and checks authorization before sending.</li>
-        <li>For the current iOS release settings, the app sends an HTTPS request directly from the device to Groq’s API at <code>api.groq.com/openai/v1/chat/completions</code>. The request includes your key as the Groq authorization credential.</li>
-      </ol>
-      <p>The BYOK request does not pass through a DermaPrivate routine server. Groq receives the approved request and its API credential; Groq’s own terms and data handling apply. AI is optional and does not silently replace your saved routine.</p>
-      <p>Groq says it retains usage metadata and does not normally retain inference inputs or outputs. It may temporarily log inputs and outputs for service reliability or abuse investigation for up to 30 days; Groq’s data controls describe an organization-level opt-out. DermaPrivate cannot see which Groq data-control setting applies to your account. Read <a href="https://console.groq.com/docs/your-data" target="_blank" rel="noopener noreferrer">Groq’s current data-handling details <span aria-hidden="true">↗</span></a> before sending information.</p>
-      <p><a href="/ai-setup/">See AI setup steps <span aria-hidden="true">→</span></a></p>
-
-      <h2>Online product lookup</h2>
-      <p>The app checks available catalogs and its on-device lookup cache first. A product-name or routine-step/category search, or a lookup by barcode number, can then go directly from your device to Open Beauty Facts. The request contains the search text or barcode and the technical fields needed for the lookup; it does not include your profile, Snapshot answers, ingredient avoidances, or routine. A result may be cached on your device.</p>
-      <p>Open Beauty Facts receives the network request, including an IP address and ordinary request metadata. Its published visitor policy covers its services and describes IP/log retention, but does not separately specify whether each direct API request path, search term, or barcode is retained. The exact production API logging for those fields is not verified. <a href="/privacy/">Read the published policy and the limits of what is known about API logs.</a></p>
-
-      <h2>External product links</h2>
-      <p>When you choose to open a product link, this release opens a direct brand website or a Google product search. It does not configure Rakuten or another affiliate network, add affiliate campaign identifiers, or earn commission or purchase attribution through these links. The destination receives the URL, which may include a product or brand name, and ordinary connection information; its privacy practices apply after you leave the app.</p>
-
-      <h2>Website data is separate</h2>
-      <p>This page concerns the mobile app. The website does not collect an app key or app routine. For the website’s static files, host requests, and the limits of what has been confirmed about hosting logs, see the <a href="/privacy/">privacy overview</a>.</p>
-
-      <h2>Questions</h2>
-      <p>Email <a href="mailto:support@amanchilabs.com">support@amanchilabs.com</a>.</p>
-      <p class="legal-updated">Reviewed against accepted iOS build 1.0.1 (13) source: October 28, 2026.</p>
+<p><strong>This page describes DermaPrivate 2.0.</strong> AI is not available in the limited beta. There is no complimentary or shared-key AI.</p>
+<h2>What stays on your device</h2>
+<p>Your profile, routine, saved products, check-ins, notes and progress photos are stored encrypted on your device. No account is needed.</p>
+<h2>Optional AI: your device to Groq</h2>
+<ul><li>AI needs DermaPrivate Pro, your own Groq API key and your agreement.</li><li>Before each request the app shows exactly what will be sent and asks you to confirm.</li><li>The request goes directly from your device to Groq with your key. It does not pass through Amanchi Labs.</li></ul>
+<p><strong>Routine review</strong> can include routine step types and times of day and, if you select them, skin goals, sensitivity and ingredient avoidances.</p>
+<p><strong>Product comparison</strong> can include product category, package sizes, verified ingredients, current price and retailer name, without product or brand names, plus the same profile items if you select them.</p>
+<p>Photos, your name, email address, location and notes are never included.</p>
+<h2>What Groq does with a request</h2>
+<p>Groq's terms and your account settings apply. According to <a href="https://console.groq.com/docs/your-data">Groq's data documentation</a> (checked December 2026), inference inputs and outputs are not retained by default but may be logged for up to 30 days, a Zero Data Retention option exists, and usage metadata is always collected. We cannot verify or control this.</p>
+<h2>Other network use</h2>
+<p>The app also downloads the public product catalog, verifies purchases, and opens retailer links when you tap them. See section 7 of the <a href="/privacy/">privacy policy</a>.</p>
+<h2>Questions</h2>
+<p><a href="mailto:support@amanchilabs.com">support@amanchilabs.com</a></p>
     </article>
   </main>
   <footer class="site-footer"><div class="container footer-main">
     <div class="footer-brand-block"><a class="footer-brand" href="/" aria-label="DermaPrivate home"><img src="/assets/brand/app-icon.png" alt="" width="44" height="44"><span><strong>DermaPrivate</strong><small>BY AMANCHI LABS</small></span></a><p>Your private skincare routine companion.</p><a class="footer-company" href="https://amanchilabs.com/" target="_blank" rel="noopener noreferrer">A product by Amanchi Labs ↗</a></div>
     <nav class="footer-group" aria-label="Product links"><h2>Product</h2><a href="/#how-it-works">How it works</a><a href="/#features">Features</a><a href="/#faq">FAQ</a></nav>
-    <nav class="footer-group" aria-label="Privacy and accessibility links"><h2>Privacy & access</h2><a href="/privacy/">Privacy overview</a><a href="/ai-data/">AI & data use</a><a href="/ai-setup/">AI setup</a><a href="/accessibility/">Accessibility</a><a href="/content-rights/">Content Rights</a><a href="/terms/">Terms</a></nav>
-    <nav class="footer-group" aria-label="Support links"><h2>Support</h2><a href="mailto:support@amanchilabs.com">Email support</a><a href="mailto:support@amanchilabs.com?subject=Accessibility%20feedback">Accessibility feedback</a></nav>
+    <nav class="footer-group" aria-label="Privacy and accessibility links"><h2>Privacy & access</h2><a href="/privacy/">Privacy Policy</a><a href="/ai-data/">AI & data use</a><a href="/ai-setup/">AI setup</a><a href="/accessibility/">Accessibility</a><a href="/content-rights/">Content Rights</a><a href="/terms/">Terms</a><a href="/beta-privacy/">Beta privacy</a></nav>
+    <nav class="footer-group" aria-label="Support links"><h2>Support</h2><a href="/support/">Support page</a><a href="mailto:support@amanchilabs.com">Email support</a><a href="mailto:support@amanchilabs.com?subject=Accessibility%20feedback">Accessibility feedback</a></nav>
   </div><div class="container footer-bottom"><p>© 2026 Amanchi Labs. All rights reserved.</p><a href="mailto:support@amanchilabs.com">Contact</a><a href="/privacy/">Privacy</a></div></footer>
   <script src="/script.js" defer></script>
 </body>
