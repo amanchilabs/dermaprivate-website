@@ -26,7 +26,7 @@ This repository does not add a `render.yaml`; the live service is Dashboard-mana
 
 ## Content evidence and release items
 
-- The pages describe DermaPrivate 2.0. They were checked against the mobile source `amanchilabs/dermaprivate` at app candidate `0dbc26b` (2026-12-12). The mobile repository is the reference for app behaviour.
+- The pages describe DermaPrivate 2.0. The limited-beta purchases, AI, managed-inference and affiliate statements were rechecked against mobile source `amanchilabs/dermaprivate` at candidate `c923ffe25aec5189f53d9cb2e9e006506f8818ae` (2026-12-16). Catalog gateway log retention, governing-law/liability wording and final legal approval remain unresolved; the mobile repository is the reference for app behaviour.
 - The homepage hero is the 2.0 welcome screen (`assets/screenshots/welcome-2.0.png`), captured on an iOS simulator with no user data.
 - No store links: 2.0 is not yet available in the app stores.
 - Replaced legal pages are kept, unindexed, under `*/archive/<date of last update>/`.
