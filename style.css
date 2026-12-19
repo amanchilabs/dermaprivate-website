@@ -167,7 +167,7 @@ h1, h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.04em; }
 .legal-callout { margin: 28px 0; padding: 20px 23px; border-left: 3px solid #879d89; background: #f1f2e9; color: var(--ink); }
 .legal-callout p { margin: 0; }
 .status-note { padding: 14px 17px; border: 1px solid #d9dfd1; border-radius: 10px; background: #faf9f2; color: #536458; font-size: .91rem; }
-.legal-updated { margin-top: 34px !important; color: #78857a !important; font-size: .82rem; }
+.legal-updated { margin-top: 34px !important; color: #5c685e !important; font-size: .82rem; }
 
 @media (max-width: 900px) {
   .hero-grid { grid-template-columns: minmax(0, 1.05fr) minmax(250px, .8fr); gap: 35px; }
