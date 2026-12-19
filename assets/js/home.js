@@ -1,5 +1,5 @@
 import { loadIndex, loadStaticIds, categoryLabel } from './catalog.js';
-import { h, productMedia, productHref, setStatus } from './ui.js';
+import { h, productMedia, productHref, setStatus, hydrateImages } from './ui.js';
 import { brandPath } from './slug.js';
 
 // Homepage sections derived from the published catalog. If the catalog is unreachable the static homepage stands on its own.
@@ -19,6 +19,7 @@ if (sel) {
       productMedia(p), h('p', { class: 'product-brand' }, p.brand_name),
       h('h3', { class: 'product-name' }, h('a', { href: productHref(p, staticIds) }, p.name)), h('p', { class: 'product-meta' }, categoryLabel(p.category)))));
     setStatus(status, '');
+    hydrateImages(sel, picks);
     if (brands) {
       const counts = new Map();
       for (const p of idx.products) { const b = counts.get(p.brand_id) || { brand_id: p.brand_id, brand_name: p.brand_name, n: 0 }; b.n++; counts.set(p.brand_id, b); }

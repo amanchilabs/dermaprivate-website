@@ -1,6 +1,6 @@
 // Read-only client for the published DermaPrivate catalog (Supabase PostgREST, schema catalog_public).
 // Anonymous, publishable-key access only. No account, no profile, nothing the visitor types is stored remotely.
-import { CATALOG_URL, CATALOG_KEY, CATALOG_MARKET } from './catalog-config.js';
+import { CATALOG_URL, CATALOG_KEY, CATALOG_MARKET, PREVIEW_ALLOW_HTTP } from './catalog-config.js';
 
 export class CatalogError extends Error {
   constructor(code, message) { super(message || code); this.code = code; }
@@ -140,4 +140,44 @@ export async function getDeclaration(formulationId, signal) {
     request('variants', `select=size_value,size_unit&formulation_id=eq.${formulationId}&${market}&limit=20`, { signal }),
   ]);
   return { declaration: decl.rows[0] || null, ingredients: ing.rows, sizes: variants.rows.filter((v) => v.size_value && v.size_unit) };
+}
+
+// ---- product images (published `product_images` view; same contract and rights rules as the app) ----
+const IMG_CACHE = new Map(); // product_id -> { url, alt } | null
+let imgBackoffUntil = 0;
+const CRED_PARAM = /^(token|access_?token|id_?token|refresh_?token|api_?key|apikey|access_?key|key|secret|client_?secret|passw(or)?d|pwd|auth|authorization|sig|signature|session|session_?id|sid|cookie|jwt|bearer|credentials?)$|^x-amz-(signature|credential|security-token)$|^x-goog-(signature|credential)$|[_-](token|secret|password|signature)$/i;
+/** Only a plain https URL without credentials, fragments or credential-like parameters is ever requested. */
+export function safeImageUrl(value, allowHttp = false) {
+  if (typeof value !== 'string' || !value || value.length > 2048) return null;
+  try {
+    const u = new URL(value);
+    if ((u.protocol !== 'https:' && !(allowHttp && u.protocol === 'http:')) || !u.hostname || u.username || u.password || u.hash) return null;
+    for (const k of u.searchParams.keys()) if (CRED_PARAM.test(k)) return null;
+    return u.href;
+  } catch { return null; }
+}
+/** One request per chunk of ids. Failure or an unpublished/slow view means "no images" (backs off), never an error shown to the visitor. */
+export async function getImages(ids, signal) {
+  const need = [...new Set(ids)].filter((id) => isUuid(id) && !IMG_CACHE.has(id));
+  const out = new Map();
+  if (need.length && Date.now() >= imgBackoffUntil) {
+    for (let i = 0; i < need.length; i += 25) {
+      const chunk = need.slice(i, i + 25);
+      try {
+        const { rows } = await request('product_images', `select=product_id,variant_id,position,image_url,image_source,rights_status,verified_at,rights_expires_at&product_id=in.(${chunk.join(',')})&order=product_id.asc,variant_id.asc.nullsfirst,position.asc&limit=200`, { signal });
+        const now = Date.now(); const best = new Map();
+        for (const r of rows) {
+          const url = safeImageUrl(r.image_url, PREVIEW_ALLOW_HTTP);
+          const pos = Number(r.position);
+          if (!url || !['display_cache_ok', 'display_only'].includes(r.rights_status) || !Number.isInteger(pos) || pos < 0 || pos > 4 || !Number.isFinite(Date.parse(r.verified_at))) continue;
+          if (r.rights_expires_at != null && !(Date.parse(r.rights_expires_at) > now)) continue;
+          if (r.variant_id) continue; // product-level primary only on the website for now
+          if (!best.has(r.product_id) || pos < best.get(r.product_id).pos) best.set(r.product_id, { url, pos });
+        }
+        for (const id of chunk) IMG_CACHE.set(id, best.has(id) ? { url: best.get(id).url } : null);
+      } catch (e) { if (e && e.name === 'AbortError') throw e; imgBackoffUntil = Date.now() + 2 * 60_000; break; }
+    }
+  }
+  for (const id of ids) if (IMG_CACHE.get(id)) out.set(id, IMG_CACHE.get(id));
+  return out;
 }

@@ -22,7 +22,7 @@ const cfgSrc = await readFile(path.join(root, 'assets/js/catalog-config.js'), 'u
 const UPSTREAM = /CATALOG_URL\s*=\s*'([^']+)'/.exec(cfgSrc)[1].replace(/\/$/, '');
 const KEY = /CATALOG_KEY\s*=\s*'([^']+)'/.exec(cfgSrc)[1];
 const READ_TABLES = new Set(['publication', 'capability_products', 'declarations', 'ingredients', 'variants']);
-const SAMPLE_TABLES = new Set(['offers', 'category_publisher_counts', 'category_destinations', 'category_featured']);
+const SAMPLE_TABLES = new Set(['product_images', 'offers', 'category_publisher_counts', 'category_destinations', 'category_featured']);
 
 async function upstream(table, query) {
   const r = await fetch(`${UPSTREAM}/rest/v1/${table}?${query}`, { headers: { apikey: KEY, 'accept-profile': 'catalog_public' } });
@@ -66,6 +66,7 @@ const server = http.createServer(async (req, res) => {
       if (SAMPLE_TABLES.has(table)) {
         if (noSample) return json(res, []);
         const q = url.searchParams;
+        if (table === 'product_images') { const ids = decodeURIComponent((q.get('product_id') || '')).replace(/^in\.\(|\)$/g, '').split(',').filter((x) => imageIds.has(x)); return json(res, ids.map((id) => ({ product_id: id, variant_id: null, position: 0, image_url: `http://${host}/__sample/image/${id}.svg`, image_source: 'sample', rights_status: 'display_only', verified_at: hoursAgo(5), rights_expires_at: null }))); }
         if (table === 'offers') { const id = (q.get('product_id') || '').replace(/^eq\./, ''); return json(res, offersFor(id, host)); }
         if (table === 'category_publisher_counts') { const cat = (q.get('category') || '').replace(/^eq\./, ''); return json(res, countsFor().filter((r) => !cat || r.category === cat)); }
         if (table === 'category_destinations') { const cat = (q.get('category') || '').replace(/^eq\./, ''); return json(res, RETAILERS.map(([rid]) => ({ market_code: 'US', category: cat, retailer_id: rid, publication_id: pub, destination_url: `http://${host}/__sample/destination?r=${rid}&c=${encodeURIComponent(cat)}`, network: 'awin', link_verified_at: hoursAgo(3), link_expires_at: null }))); }
@@ -74,14 +75,13 @@ const server = http.createServer(async (req, res) => {
       if (!READ_TABLES.has(table)) return send(res, 404, 'unknown table');
       const r = await fetch(`${UPSTREAM}/rest/v1/${table}${url.search}`, { headers: { apikey: KEY, 'accept-profile': 'catalog_public' } });
       let body = await r.text();
-      if (table === 'capability_products' && r.ok && !noSample) { try { const rows = JSON.parse(body); for (const row of rows) if (row.product_id && imageIds.has(row.product_id)) row.image_url = `http://${host}/__sample/image/${row.product_id}.svg`; body = JSON.stringify(rows); } catch { /* unchanged */ } }
       return send(res, r.status, body, 'application/json');
     }
     if (p.startsWith('/__sample/image/')) return send(res, 200, imageSvg(path.basename(p, '.svg')), 'image/svg+xml');
     if (p === '/__sample/destination') return send(res, 200, `<!doctype html><meta charset="utf-8"><title>Sample destination</title><body style="font:16px system-ui;padding:2rem"><h1>Sample retailer destination</h1><p>This is a local preview stand-in. In production this would be a tracked affiliate link to a real retailer.</p><p><a href="javascript:history.back()">Back</a></p>`, 'text/html; charset=utf-8');
     if (p === '/assets/js/catalog-config.js') {
       let s = cfgSrc.replace(/COMMERCIAL_ENABLED\s*=\s*false/, 'COMMERCIAL_ENABLED = true').replace(/PREVIEW_ALLOW_HTTP\s*=\s*false/, 'PREVIEW_ALLOW_HTTP = true')
-        .replace(/CATALOG_URL\s*=\s*'[^']+'/, `CATALOG_URL = location.origin`).replace(/IMAGE_HOSTS\s*=\s*\[[^\]]*\]/, 'IMAGE_HOSTS = [location.hostname]').replace(/AFFILIATE_HOSTS\s*=\s*\[[^\]]*\]/, 'AFFILIATE_HOSTS = [location.hostname]');
+        .replace(/CATALOG_URL\s*=\s*'[^']+'/, `CATALOG_URL = location.origin`).replace(/AFFILIATE_HOSTS\s*=\s*\[[^\]]*\]/, 'AFFILIATE_HOSTS = [location.hostname]');
       if (noSample) s = s.replace(/COMMERCIAL_ENABLED = true/, 'COMMERCIAL_ENABLED = false');
       return send(res, 200, s, 'text/javascript');
     }

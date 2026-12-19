@@ -65,7 +65,8 @@ export function errorMessage(e) {
   return 'The catalog could not be loaded right now. Please check your connection and try again.';
 }
 
-import { IMAGE_HOSTS, PREVIEW_ALLOW_HTTP } from './catalog-config.js';
+import { PREVIEW_ALLOW_HTTP } from './catalog-config.js';
+import { safeImageUrl, getImages } from './catalog.js';
 import { productPath } from './slug.js';
 export { productPath };
 
@@ -78,17 +79,12 @@ export function categoryIcon(slug, cls) {
   svg.append(use); return svg;
 }
 
-/** An authorised product image, or null. Never builds URLs: uses only an https URL on an approved host. */
-export function imageOf(p) {
-  try {
-    const u = new URL(p && p.image_url);
-    return (u.protocol === 'https:' || (PREVIEW_ALLOW_HTTP && u.protocol === 'http:')) && IMAGE_HOSTS.includes(u.hostname) ? u.href : null;
-  } catch { return null; }
-}
+/** An authorised product image URL (published with display rights), or null. Never builds URLs. */
+export function imageOf(p) { return safeImageUrl(p && p.image_url, PREVIEW_ALLOW_HTTP); }
 
 /** Image-ready media block: lazy authorised photo when one exists, otherwise a neutral category illustration. */
 export function productMedia(p, { eager = false } = {}) {
-  const box = h('div', { class: 'product-media' }, categoryIcon(p.category, 'media-icon'));
+  const box = h('div', { class: 'product-media', 'data-product-id': p.product_id }, categoryIcon(p.category, 'media-icon'));
   const src = imageOf(p);
   if (src) {
     const img = h('img', { src, alt: p.image_alt || (p.name.toLowerCase().startsWith(String(p.brand_name).toLowerCase()) ? p.name : `${p.brand_name} ${p.name}`), width: 400, height: 500, loading: eager ? 'eager' : 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
@@ -96,4 +92,20 @@ export function productMedia(p, { eager = false } = {}) {
     box.prepend(img); box.classList.add('has-photo');
   }
   return box;
+}
+
+const altOf = (p) => (String(p.name).toLowerCase().startsWith(String(p.brand_name).toLowerCase()) ? p.name : `${p.brand_name} ${p.name}`);
+/** Adds published photos to any product-media boxes under root that have none yet. Photos are shown exactly as supplied. */
+export async function hydrateImages(root, products, { eager = false } = {}) {
+  const byId = new Map(products.map((p) => [p.product_id, p]));
+  const boxes = [...root.querySelectorAll('.product-media[data-product-id]:not(.has-photo)')];
+  if (!boxes.length) return;
+  let found; try { found = await getImages(boxes.map((b) => b.dataset.productId)); } catch { return; }
+  for (const box of boxes) {
+    const hit = found.get(box.dataset.productId), p = byId.get(box.dataset.productId);
+    if (!hit || !p || box.classList.contains('has-photo')) continue;
+    const img = h('img', { src: hit.url, alt: altOf(p), width: 400, height: 500, loading: eager ? 'eager' : 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+    img.addEventListener('error', () => { img.remove(); box.classList.remove('has-photo'); }, { once: true });
+    box.prepend(img); box.classList.add('has-photo');
+  }
 }

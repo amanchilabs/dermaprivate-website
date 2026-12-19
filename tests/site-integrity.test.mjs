@@ -285,7 +285,7 @@ test('the catalog never displays prices, retailer links, ratings or images it do
   for (const file of ['product.js', 'discover.js', 'compare.js', 'ui.js']) {
     const src = readFileSync(path.join(root, 'assets', 'js', file), 'utf8');
     // ui.js alone may reference image_url: it renders a photo only from an https URL on an approved host (IMAGE_HOSTS, empty until rights exist).
-    if (file === 'ui.js') assert.match(src, /IMAGE_HOSTS\.includes\(u\.hostname\)/);
+    if (file === 'ui.js') assert.match(src, /safeImageUrl\(/);
     assert.doesNotMatch(src, file === 'ui.js' ? /destination_url|aggregateRating|ratingValue|request\(['"](?:offers|eligible_products|category_)/i : /destination_url|image_url|<img|createElement\(['"]img|aggregateRating|ratingValue|request\(['"](?:offers|eligible_products|category_)/i, `${file} references commercial data`);
   }
 });
@@ -318,7 +318,6 @@ test('commercial surfaces are gated off and fail closed', async () => {
   const cfg = readFileSync(path.join(root, 'assets', 'js', 'catalog-config.js'), 'utf8');
   assert.match(cfg, /COMMERCIAL_ENABLED\s*=\s*false/);
   assert.match(cfg, /PREVIEW_ALLOW_HTTP\s*=\s*false/);
-  assert.match(cfg, /IMAGE_HOSTS\s*=\s*\[\]/);
   const src = readFileSync(path.join(root, 'assets', 'js', 'commercial.js'), 'utf8');
   assert.match(src, /if \(!commercialEnabled\(\)\) return/);
   assert.doesNotMatch(src, /https?:\/\/(?!\\)/, 'no hardcoded hosts');
@@ -355,5 +354,13 @@ test('commercial freshness and destination rules reject stale, expired and off-h
   assert.equal(c.notExpired(null, now), true);
   assert.equal(c.safeDestination('https://www.awin1.com/cread.php?x=1'), 'https://www.awin1.com/cread.php?x=1');
   for (const bad of ['http://www.awin1.com/x', 'https://evil.example/x', 'javascript:alert(1)', 'https://user:pw@www.awin1.com/x', 'not a url']) assert.equal(c.safeDestination(bad), null, bad);
+  delete globalThis.sessionStorage;
+});
+
+test('product image URLs follow the app rules: plain https, no credentials or signed parameters', async () => {
+  globalThis.sessionStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const { safeImageUrl } = await import(pathToFileURL(path.join(root, 'assets', 'js', 'catalog.js')).href);
+  assert.equal(safeImageUrl('https://img.example.com/a.jpg?w=400'), 'https://img.example.com/a.jpg?w=400');
+  for (const bad of ['http://img.example.com/a.jpg', 'https://u:p@img.example.com/a.jpg', 'https://img.example.com/a.jpg#x', 'https://img.example.com/a.jpg?token=1', 'https://img.example.com/a.jpg?X-Amz-Signature=1', 'javascript:1', '', null, 'https://' + 'a'.repeat(2100)]) assert.equal(safeImageUrl(bad), null, String(bad).slice(0, 40));
   delete globalThis.sessionStorage;
 });

@@ -1,5 +1,5 @@
 import { loadIndex, loadStaticIds, searchIngredient, cleanTerm, categoryLabel } from './catalog.js';
-import { h, productCard, compareStore, setStatus, publicationNote, errorMessage } from './ui.js';
+import { h, productCard, compareStore, setStatus, publicationNote, errorMessage, hydrateImages } from './ui.js';
 
 const PAGE = 24;
 const $ = (id) => document.getElementById(id);
@@ -66,6 +66,7 @@ async function render() {
   const page = Math.min(s.page, pages);
   const slice = list.slice((page - 1) * PAGE, page * PAGE);
   results.replaceChildren(...slice.map((p) => productCard(p, compare, staticIds)));
+  hydrateImages(results, slice);
   if (!list.length) setStatus(status, 'No products match these filters. Try a shorter search or clear a filter.', 'empty');
   else setStatus(status, `${list.length} product${list.length === 1 ? '' : 's'}${page > 1 || pages > 1 ? ` · page ${page} of ${pages}` : ''}${truncated ? ' · ingredient matches were capped; narrow the search for a complete list' : ''}`, 'ok');
   pager.replaceChildren();

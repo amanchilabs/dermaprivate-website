@@ -1,4 +1,4 @@
-import { compareStore, MAX_COMPARE, productMedia, imageOf } from './ui.js';
+import { compareStore, MAX_COMPARE, productMedia, hydrateImages } from './ui.js';
 import { getPublication, loadIndex } from './catalog.js';
 import { commercialEnabled } from './commercial.js';
 import { hydrateWhereToBuy } from './where-to-buy.js';
@@ -28,7 +28,7 @@ if (commercialEnabled()) {
   if (slot && id) {
     try {
       const p = (await loadIndex()).products.find((x) => x.product_id === id);
-      if (p && imageOf(p)) { const m = productMedia(p, { eager: true }); m.classList.add('product-media-lg'); slot.replaceWith(m); }
+      if (p) { const m = productMedia(p, { eager: true }); m.classList.add('product-media-lg'); slot.replaceWith(m); await hydrateImages(m.parentElement, [p], { eager: true }); }
     } catch { /* keeps the category illustration */ }
   }
 }
