@@ -377,3 +377,7 @@ html, body { overflow-x: clip; }
 .trust-row { gap: 8px; }
 [hidden] { display: none !important; }
 @media (max-width: 520px) { .filters { grid-template-columns: 1fr 1fr; gap: 12px; } .filters .field-wide, .filters .field:nth-of-type(4) { grid-column: 1 / -1; } .filters .field-actions .button { flex: 1; } }
+/* backdrop-filter on the header itself would become the containing block of the fixed mobile drawer; blur a pseudo-element instead. */
+.site-header { -webkit-backdrop-filter: none; backdrop-filter: none; background: transparent; isolation: isolate; }
+.site-header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(255, 254, 250, .94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+@media (max-width: 900px) { .js .site-nav.is-open { justify-content: flex-start; } }
