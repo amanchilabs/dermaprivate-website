@@ -59,15 +59,70 @@
   </header>
 
   <main id="main-content">
-    <section class="hero" aria-labelledby="hero-title">
+    <section class="hero hero-search" aria-labelledby="hero-title">
+      <div class="container hero-search-inner">
+        <p class="eyebrow">DermaPrivate · skincare discovery</p>
+        <h1 id="hero-title">Skincare that stays yours.</h1>
+        <p class="hero-lede">Search United States skincare products by name, brand or ingredient, and read every ingredient list as published. No account, no profile.</p>
+        <form class="hero-form" action="/discover/" method="get" role="search" aria-label="Search the catalog">
+          <label class="visually-hidden" for="home-q">Search products, brands or ingredients</label>
+          <input id="home-q" name="q" type="search" autocomplete="off" maxlength="60" placeholder="Search products or brands">
+          <button class="button" type="submit">Search</button>
+        </form>
+        <p class="hero-ingredient">Or look up an ingredient:
+          <a class="chip-link" href="/discover/?ingredient=niacinamide">Niacinamide</a>
+          <a class="chip-link" href="/discover/?ingredient=hyaluronic">Hyaluronic acid</a>
+          <a class="chip-link" href="/discover/?ingredient=retinol">Retinol</a>
+          <a class="chip-link" href="/discover/?ingredient=ceramide">Ceramides</a>
+          <a class="chip-link" href="/discover/?ingredient=fragrance">Fragrance</a>
+        </p>
+        <ul class="trust-row" aria-label="How DermaPrivate treats you">
+          <li>No account needed</li><li>Ingredient lists shown as published</li><li>Your skincare records stay on your device in the app</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="categories" class="section section-tight" aria-labelledby="cat-title">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow">Browse</p><h2 id="cat-title">Shop the aisle you need.</h2><p>Every category lists its products with ingredient declarations.</p></div>
+        <ul class="category-tiles" id="category-tiles">
+          <li><a href="/category/cleanser/"><svg class="cat-icon" aria-hidden="true" focusable="false"><use href="/assets/img/categories.svg#cleanser"></use></svg><span>Cleansers</span></a></li>
+          <li><a href="/category/serum/"><svg class="cat-icon" aria-hidden="true" focusable="false"><use href="/assets/img/categories.svg#serum"></use></svg><span>Serums</span></a></li>
+          <li><a href="/category/moisturizer/"><svg class="cat-icon" aria-hidden="true" focusable="false"><use href="/assets/img/categories.svg#moisturizer"></use></svg><span>Moisturizers</span></a></li>
+          <li><a href="/category/sunscreen/"><svg class="cat-icon" aria-hidden="true" focusable="false"><use href="/assets/img/categories.svg#sunscreen"></use></svg><span>Sunscreens</span></a></li>
+          <li><a href="/category/toner/"><svg class="cat-icon" aria-hidden="true" focusable="false"><use href="/assets/img/categories.svg#toner"></use></svg><span>Toners</span></a></li>
+          <li><a href="/category/exfoliant/"><svg class="cat-icon" aria-hidden="true" focusable="false"><use href="/assets/img/categories.svg#exfoliant"></use></svg><span>Exfoliants</span></a></li>
+          <li><a href="/category/face-mask/"><svg class="cat-icon" aria-hidden="true" focusable="false"><use href="/assets/img/categories.svg#face_mask"></use></svg><span>Face masks</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section section-sand" aria-labelledby="ing-title">
+      <div class="container split">
+        <div><p class="eyebrow">Ingredient-led</p><h2 id="ing-title">Start from what is in the bottle.</h2>
+          <p>Search the whole catalog for an ingredient, open any product to read its declaration word for word, and compare up to four ingredient lists side by side. We show what the label says. We do not score products or tell you what is safe.</p>
+          <p><a class="button" href="/discover/">Open Discover <span aria-hidden="true">→</span></a> <a class="text-link" href="/compare/">How comparison works</a></p></div>
+        <div class="selection-wrap"><h3 class="mini-heading">A selection from the catalog</h3><p id="selection-status" class="catalog-status" role="status" aria-live="polite"></p><ul class="product-grid product-grid-compact" id="home-selection"></ul></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="brand-title">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow">Brands</p><h2 id="brand-title">Browse by brand.</h2></div>
+        <ul class="brand-chips" id="brand-chips"><li><a class="chip-link" href="/brands/">All brands</a></li></ul>
+      </div>
+    </section>
+
+    <section id="app" class="section section-sand app-promo" aria-labelledby="app-title">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow">DermaPrivate 2.0 · limited beta first</p>
-          <h1 id="hero-title">Skincare that stays yours.</h1>
+          <p class="eyebrow">The DermaPrivate app · 2.0 limited beta</p>
+          <h2 id="app-title">Your routine, kept private.</h2>
           <p class="hero-lede">Browse products and retailer offers for your country, build your routine and follow your progress, with your records encrypted on your device.</p>
           <p class="hero-detail">No account. Optional AI uses your own key and asks before anything is sent.</p>
           <div class="hero-actions">
             <a class="button" href="#how-it-works">See how it works <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="mailto:support@amanchilabs.com?subject=DermaPrivate%20beta%20inquiry">Ask about the beta</a>
             <a class="text-link" href="#privacy">How app privacy works</a>
           </div>
           <p class="fine-print">Not yet available in the app stores. The invitation beta has no purchases or AI. Cosmetic information, not a diagnosis or treatment.</p>
@@ -149,5 +204,6 @@
     <div class="container footer-bottom"><p>© 2026 Amanchi Labs. All rights reserved.</p><a href="mailto:support@amanchilabs.com">Contact</a><a href="/privacy/">Privacy</a></div>
   </footer>
   <script src="/script.js" defer></script>
+  <script type="module" src="/assets/js/home.js"></script>
 </body>
 </html>

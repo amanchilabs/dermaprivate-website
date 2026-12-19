@@ -129,7 +129,7 @@ test('every local link and local asset resolves, and in-page links have a target
     }
 
     const localAssets = html.matchAll(/\b(?:src|href)=["'](\/(?:assets|style\.css|script\.js)[^"']*)["']/gi);
-    for (const [, asset] of localAssets) assert.ok(existsSync(path.join(root, asset.slice(1))), `${route} missing asset ${asset}`);
+    for (const [, asset] of localAssets) assert.ok(existsSync(path.join(root, asset.split('#')[0].slice(1))), `${route} missing asset ${asset}`);
   }
 });
 
@@ -217,7 +217,7 @@ test('replaced legal pages are preserved as dated, unindexed archives', () => {
 
 // Run with RELEASE=1 before publishing: drafts and unfilled fields must not reach the live site.
 test('release gate: no draft banner or placeholder', { skip: process.env.RELEASE !== '1' }, () => {
-  const files = [...pages, '/support/'].map(fileFor).concat(['terms/archive/2026-10-14', 'privacy/archive/2026-11-04', 'content-rights/archive/2026-10-15'].map((p) => path.join(root, p, 'index.html')));
+  const files = [...pages, '/support/', '/about/', '/affiliate-disclosure/'].map(fileFor).concat(['terms/archive/2026-10-14', 'privacy/archive/2026-11-04', 'content-rights/archive/2026-10-15'].map((p) => path.join(root, p, 'index.html')));
   for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /draft-banner|\[date of publication\]|\[Retention period|to be confirmed|<!-- unapproved:/i, file);
 });
 
@@ -276,6 +276,31 @@ test('the privacy policy discloses catalog requests and browser storage made by 
 test('the catalog never displays prices, retailer links, ratings or images it does not have', () => {
   for (const file of ['product.js', 'discover.js', 'compare.js', 'ui.js']) {
     const src = readFileSync(path.join(root, 'assets', 'js', file), 'utf8');
-    assert.doesNotMatch(src, /destination_url|image_url|<img|createElement\(['"]img|aggregateRating|ratingValue|request\(['"](?:offers|eligible_products|category_)/i, `${file} references commercial data`);
+    // ui.js alone may reference image_url: it renders a photo only from an https URL on an approved host (IMAGE_HOSTS, empty until rights exist).
+    if (file === 'ui.js') assert.match(src, /IMAGE_HOSTS\.includes\(u\.hostname\)/);
+    assert.doesNotMatch(src, file === 'ui.js' ? /destination_url|aggregateRating|ratingValue|request\(['"](?:offers|eligible_products|category_)/i : /destination_url|image_url|<img|createElement\(['"]img|aggregateRating|ratingValue|request\(['"](?:offers|eligible_products|category_)/i, `${file} references commercial data`);
+  }
+});
+
+test('unpublished drafts (About, Affiliate disclosure) are noindex, unlinked, out of the sitemap, and blocked by the release gate', () => {
+  const sm = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+  for (const route of ['/about/', '/affiliate-disclosure/']) {
+    const html = htmlFor(route);
+    assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
+    assert.match(html, /draft-banner/);
+    assert.ok(!sm.includes(`https://www.dermaprivate.app${route}`));
+    for (const other of [...pages, '/support/']) assert.ok(!htmlFor(other).includes(`href="${route}"`), `${other} links an unapproved draft`);
+  }
+});
+
+test('generated static pages are current with the checked-in manifest', () => {
+  const m = JSON.parse(readFileSync(path.join(root, 'catalog-manifest.json'), 'utf8'));
+  assert.ok(m.products.length > 0 && m.publication_id.startsWith('pub-'));
+  const paths = new Set(m.products.map((p) => p.path));
+  assert.equal(paths.size, m.products.length, 'duplicate product canonical');
+  for (const p of m.products) {
+    const html = readFileSync(path.join(root, p.path.slice(1), 'index.html'), 'utf8');
+    assert.ok(html.includes(`<link rel="canonical" href="https://www.dermaprivate.app${p.path}">`), p.path);
+    assert.ok(html.includes(p.id), `${p.path} lacks its product id`);
   }
 });

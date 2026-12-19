@@ -11,6 +11,8 @@ export function h(tag, attrs, ...kids) {
 }
 
 export const productUrl = (id) => `/product/?id=${encodeURIComponent(id)}`;
+/** Static page when the generated pages match the live publication, otherwise the runtime page. */
+export const productHref = (p, staticIds) => (staticIds && staticIds.has(p.product_id) ? productPath(p) : productUrl(p.product_id));
 
 export function setStatus(node, message, kind) {
   node.textContent = message || '';
@@ -18,15 +20,15 @@ export function setStatus(node, message, kind) {
 }
 
 /** Neutral typographic card: no imagery exists in the published contract yet (never hotlinked or invented). */
-export function productCard(p, compare) {
+export function productCard(p, compare, staticIds) {
   const selected = compare.has(p.product_id);
   const check = h('input', { type: 'checkbox', id: `cmp-${p.product_id}`, checked: selected });
   check.checked = selected;
   check.addEventListener('change', () => compare.toggle(p.product_id, check));
   return h('li', { class: 'product-card' },
-    h('div', { class: 'product-mark', 'aria-hidden': 'true' }, (p.brand_name || '?').trim().charAt(0).toUpperCase()),
+    productMedia(p),
     h('p', { class: 'product-brand' }, p.brand_name),
-    h('h3', { class: 'product-name' }, h('a', { href: productUrl(p.product_id) }, p.name)),
+    h('h3', { class: 'product-name' }, h('a', { href: productHref(p, staticIds) }, p.name)),
     h('p', { class: 'product-meta' }, categoryLabel(p.category)),
     h('label', { class: 'compare-check', for: check.id }, check, ' Compare'));
 }
@@ -61,4 +63,37 @@ export function errorMessage(e) {
   if (e && e.code === 'busy') return 'The catalog is busy. Please try again in a moment.';
   if (e && e.code === 'notfound') return 'We could not find that product in the published catalog.';
   return 'The catalog could not be loaded right now. Please check your connection and try again.';
+}
+
+import { IMAGE_HOSTS } from './catalog-config.js';
+import { productPath } from './slug.js';
+export { productPath };
+
+const KNOWN = new Set(['cleanser', 'serum', 'moisturizer', 'sunscreen', 'toner', 'exfoliant', 'face_mask']);
+export function categoryIcon(slug, cls) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', cls || 'cat-icon'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(ns, 'use'); use.setAttribute('href', `/assets/img/categories.svg#${KNOWN.has(slug) ? slug : 'generic'}`);
+  svg.append(use); return svg;
+}
+
+/** An authorised product image, or null. Never builds URLs: uses only an https URL on an approved host. */
+export function imageOf(p) {
+  try {
+    const u = new URL(p && p.image_url);
+    return u.protocol === 'https:' && IMAGE_HOSTS.includes(u.hostname) ? u.href : null;
+  } catch { return null; }
+}
+
+/** Image-ready media block: lazy authorised photo when one exists, otherwise a neutral category illustration. */
+export function productMedia(p, { eager = false } = {}) {
+  const box = h('div', { class: 'product-media' }, categoryIcon(p.category, 'media-icon'));
+  const src = imageOf(p);
+  if (src) {
+    const img = h('img', { src, alt: p.image_alt || `${p.brand_name} ${p.name}`, width: 400, height: 500, loading: eager ? 'eager' : 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+    img.addEventListener('error', () => img.remove(), { once: true });
+    box.prepend(img); box.classList.add('has-photo');
+  }
+  return box;
 }

@@ -1,4 +1,5 @@
-import { getProducts, getDeclaration, getPublication, isUuid, categoryLabel } from './catalog.js';
+import { getProducts, getDeclaration, getPublication, loadStaticIds, isUuid, categoryLabel } from './catalog.js';
+import { displayName, productPath } from './slug.js';
 import { h, setStatus, errorMessage, publicationNote, compareStore, MAX_COMPARE } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,11 +19,12 @@ async function start() {
     const [[p], publication] = await Promise.all([getProducts([id]), getPublication().catch(() => null)]);
     if (!p) { setStatus(status, 'We could not find that product in the published catalog. It may have been removed.', 'empty'); return; }
     const d = await getDeclaration(p.formulation_id);
-    const title = `${p.brand_name} ${p.name} — ingredients | DermaPrivate`;
+    const title = `${displayName(p)} — ingredients | DermaPrivate`;
     document.title = title;
     const desc = `${p.brand_name} ${p.name}: the published ingredient declaration for this ${categoryLabel(p.category).toLowerCase()}, as a reviewed transcription.`;
     setMeta('description', desc); setMeta('og:title', title, 'property'); setMeta('og:description', desc, 'property');
-    const canon = `https://www.dermaprivate.app/product/?id=${p.product_id}`;
+    const staticIds = publication ? await loadStaticIds(publication.publication_id) : null;
+    const canon = staticIds && staticIds.has(p.product_id) ? `https://www.dermaprivate.app${productPath(p)}` : `https://www.dermaprivate.app/product/?id=${p.product_id}`;
     document.head.querySelector('link[rel="canonical"]').setAttribute('href', canon); setMeta('og:url', canon, 'property');
     $('crumb-name').textContent = p.name;
 

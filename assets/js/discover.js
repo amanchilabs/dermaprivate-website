@@ -1,4 +1,4 @@
-import { loadIndex, searchIngredient, cleanTerm, categoryLabel } from './catalog.js';
+import { loadIndex, loadStaticIds, searchIngredient, cleanTerm, categoryLabel } from './catalog.js';
 import { h, productCard, compareStore, setStatus, publicationNote, errorMessage } from './ui.js';
 
 const PAGE = 24;
@@ -17,6 +17,7 @@ const compare = compareStore((ids, msg) => {
 $('compare-clear').addEventListener('click', () => { compare.clear(); render(); });
 
 let index = null;
+let staticIds = null;
 let ingredientMatch = null; // { term, formulationIds, truncated } for the current ingredient term
 let controller = null;
 
@@ -64,7 +65,7 @@ async function render() {
   const pages = Math.max(1, Math.ceil(list.length / PAGE));
   const page = Math.min(s.page, pages);
   const slice = list.slice((page - 1) * PAGE, page * PAGE);
-  results.replaceChildren(...slice.map((p) => productCard(p, compare)));
+  results.replaceChildren(...slice.map((p) => productCard(p, compare, staticIds)));
   if (!list.length) setStatus(status, 'No products match these filters. Try a shorter search or clear a filter.', 'empty');
   else setStatus(status, `${list.length} product${list.length === 1 ? '' : 's'}${page > 1 || pages > 1 ? ` · page ${page} of ${pages}` : ''}${truncated ? ' · ingredient matches were capped; narrow the search for a complete list' : ''}`, 'ok');
   pager.replaceChildren();
@@ -99,6 +100,7 @@ async function start() {
     pager.replaceChildren(retry);
     return;
   }
+  staticIds = await loadStaticIds(index.publication.publication_id);
   note.textContent = publicationNote(index.publication, index.stale);
   fillFilters(index.products, state());
   await render();

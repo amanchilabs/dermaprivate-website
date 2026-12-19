@@ -52,6 +52,16 @@ export const cleanTerm = (s) => String(s || '').replace(/[%*,()\\:"']/g, ' ').re
 
 export const categoryLabel = (slug) => { const t = String(slug || '').replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
 
+/** IDs of products that have generated static pages for exactly this publication (else the runtime page is linked). */
+export async function loadStaticIds(publicationId, signal) {
+  try {
+    const res = await fetch('/catalog-manifest.json', { signal, credentials: 'omit' });
+    if (!res.ok) return null;
+    const m = await res.json();
+    return m.publication_id === publicationId && Array.isArray(m.products) ? new Set(m.products.map((x) => x.id)) : null;
+  } catch (e) { if (e && e.name === 'AbortError') throw e; return null; }
+}
+
 export async function getPublication(signal) {
   const { rows } = await request('publication', 'select=publication_id,content_version,schema_version,published_at&limit=1', { signal });
   if (!rows[0]) throw new CatalogError('empty', 'No catalog publication is available.');
