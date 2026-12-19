@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id);
 const status = $('explore-status'), list = $('retailer-list'), sel = $('category');
 const MSG = {
   off: 'Retailer shopping is not available yet. We do not show retailers, product counts or links until they are current and approved for this website.',
-  empty: 'No retailers are listed for this category right now.',
+  empty: 'Current retailer information for this category is not available right now.',
   stale: 'Retailer information for this category was last checked too long ago to show. It will appear again when it is refreshed.',
   error: 'Retailer information could not be loaded right now. Please try again later.',
 };

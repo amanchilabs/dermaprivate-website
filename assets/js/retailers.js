@@ -11,7 +11,7 @@ async function start() {
   setStatus(status, 'Loading retailers…', 'loading');
   let pub, res;
   try { pub = await getPublication(); res = await loadRetailerCounts(pub.publication_id); } catch { setStatus(status, 'Retailer information could not be loaded right now. Please try again later.', 'error'); return; }
-  if (res.state !== 'ok') { setStatus(status, res.state === 'stale' ? 'Retailer information was last checked too long ago to show. It will appear again when it is refreshed.' : 'No retailers are listed right now.', 'info'); return; }
+  if (res.state !== 'ok') { setStatus(status, res.state === 'stale' ? 'Retailer information was last checked too long ago to show. It will appear again when it is refreshed.' : 'Current retailer information is not available right now.', 'info'); return; }
   const byRetailer = new Map();
   for (const r of res.rows) { const e = byRetailer.get(r.retailer_id) || { id: r.retailer_id, name: r.retailer_name, cats: [], verified: r.link_verified_at }; e.cats.push([r.category, r.product_count]); if (Date.parse(r.link_verified_at) < Date.parse(e.verified)) e.verified = r.link_verified_at; byRetailer.set(r.retailer_id, e); }
   const render = () => {

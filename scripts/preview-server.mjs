@@ -34,15 +34,15 @@ const pub = (await upstream('publication', 'select=publication_id&limit=1'))[0].
 let all = [];
 for (let off = 0; ; off += 1000) { const rows = await upstream('capability_products', `select=product_id,name,brand_name,category&market_code=eq.US&ingredient_eligible=eq.true&order=product_id.asc&limit=1000&offset=${off}`); all = all.concat(rows); if (rows.length < 1000) break; }
 const RETAILERS = [['sample-retailer-a', 'Sample Retailer A'], ['sample-retailer-b', 'Sample Retailer B'], ['sample-retailer-c', 'Sample Retailer C']];
-const sampleProducts = all.filter((_, i) => i % 3 === 0);
+const sampleProducts = all.filter((_, i) => i % 10 !== 9); // sample offers for 9 in 10 products; the rest show the unavailable state
 const imageIds = new Set(all.filter((_, i) => i % 2 === 0).map((p) => p.product_id));
 const hoursAgo = (h) => new Date(Date.now() - h * 3600000).toISOString();
 const priceOf = (id, r) => Math.round((8 + (parseInt(id.slice(0, 6), 16) % 4200) / 100 + r * 1.75) * 100) / 100;
 function offersFor(id, host) {
   const idx = sampleProducts.findIndex((p) => p.product_id === id); if (idx < 0) return [];
-  return RETAILERS.filter((_, r) => (idx + r) % 3 !== 0).map(([rid, name], r) => {
+  return RETAILERS.filter((_, r) => (idx + r) % 3 !== 0 || r === 0).map(([rid, name], r) => {
     const price = priceOf(id, r);
-    return { publication_id: pub, offer_id: `sample-${id}-${rid}`, product_id: id, retailer_id: rid, retailer_name: name, network: 'awin', destination_url: `http://${host}/__sample/destination?r=${rid}`, currency: 'USD', price_amount: price, sale_price_amount: (idx + r) % 5 === 0 ? Math.round(price * 80) / 100 : null, sale_valid_from: null, sale_valid_to: null, observed_at: hoursAgo(2 + r), expires_at: null, market_code: 'US', availability: 'in_stock' };
+    return { publication_id: pub, offer_id: `sample-${id}-${rid}`, product_id: id, retailer_id: rid, retailer_name: name, network: 'awin', destination_url: `http://${host}/__sample/destination?r=${rid}`, currency: 'USD', price_amount: r === 2 ? null : price, sale_price_amount: (idx + r) % 5 === 0 ? Math.round(price * 80) / 100 : null, sale_valid_from: null, sale_valid_to: null, observed_at: hoursAgo(2 + r), expires_at: null, market_code: 'US', availability: 'in_stock' };
   });
 }
 function countsFor() {

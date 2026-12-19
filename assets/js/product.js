@@ -55,7 +55,7 @@ async function start() {
         h('div', { 'data-wtb-body': true }, h('p', {}, 'Retailer offers are not available yet. We show prices and retailer links only when they are current and approved, and we do not show them otherwise.'))),
       h('p', { class: 'fine-print' }, publicationNote(publication, false), ' Cosmetic information, not a diagnosis or treatment. Always check the label on the package you buy.'));
     setStatus(status, '');
-    if (publication) hydrateWhereToBuy(document.getElementById('where-to-buy'), p.product_id, publication.publication_id);
+    if (publication) hydrateWhereToBuy(document.getElementById('where-to-buy'), p.product_id, publication.publication_id, p.category);
   } catch (e) { setStatus(status, errorMessage(e), 'error'); }
 }
 start();

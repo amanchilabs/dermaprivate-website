@@ -56,14 +56,17 @@ export async function loadOffers(productId, publicationId, signal) {
   const { rows } = await request('offers', `select=${OFFER_FIELDS}&market_code=eq.${CATALOG_MARKET}&product_id=eq.${productId}&limit=100`, { signal });
   if (!rows.length) return { state: 'empty', offers: [] };
   const now = Date.now();
-  const offers = [];
+  const offers = []; const seen = new Set();
   for (const r of rows) {
-    const url = safeDestination(r.destination_url); const price = Number(r.price_amount);
-    if (!url || r.publication_id !== publicationId || r.market_code !== CATALOG_MARKET || r.currency !== 'USD' || r.availability !== 'in_stock' || !Number.isFinite(price) || price <= 0 ||
-      !isFresh(r.observed_at, now) || !notExpired(r.expires_at, now) || !safeId(r.retailer_id) || !r.retailer_name) continue;
+    // The retailer link is what matters: a price is shown only when it is present and current, and is never required.
+    const url = safeDestination(r.destination_url);
+    if (!url || r.publication_id !== publicationId || r.market_code !== CATALOG_MARKET || !safeId(r.retailer_id) || !r.retailer_name || seen.has(r.retailer_id)) continue;
+    if (!isFresh(r.observed_at, now) || !notExpired(r.expires_at, now)) continue; // stale or expired tracked links are hidden
+    const price = Number(r.price_amount); const priceOk = r.currency === 'USD' && Number.isFinite(price) && price > 0;
     const sale = Number(r.sale_price_amount);
-    const saleLive = Number.isFinite(sale) && sale > 0 && sale < price && (!r.sale_valid_from || t(r.sale_valid_from) <= now) && (!r.sale_valid_to || t(r.sale_valid_to) > now);
-    offers.push({ id: r.offer_id, retailerId: r.retailer_id, retailer: r.retailer_name, url, price, sale: saleLive ? sale : null, currency: 'USD', observed: r.observed_at, expires: r.expires_at });
+    const saleLive = priceOk && Number.isFinite(sale) && sale > 0 && sale < price && (!r.sale_valid_from || t(r.sale_valid_from) <= now) && (!r.sale_valid_to || t(r.sale_valid_to) > now);
+    seen.add(r.retailer_id);
+    offers.push({ id: r.offer_id, retailerId: r.retailer_id, retailer: r.retailer_name, url, price: priceOk ? price : null, sale: saleLive ? sale : null, currency: 'USD', observed: r.observed_at, expires: r.expires_at });
   }
   return offers.length ? { state: 'ok', offers } : { state: 'stale', offers: [] };
 }

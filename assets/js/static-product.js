@@ -18,7 +18,7 @@ if (btn) {
 if (commercialEnabled()) {
   const sec = document.getElementById('where-to-buy');
   const id = document.querySelector('[data-product-id]')?.dataset.productId;
-  try { const pub = await getPublication(); await hydrateWhereToBuy(sec, id, pub.publication_id); } catch { /* keeps the honest static text */ }
+  try { const [pub, idx] = await Promise.all([getPublication(), loadIndex()]); await hydrateWhereToBuy(sec, id, pub.publication_id, idx.products.find((x) => x.product_id === id)?.category); } catch { /* keeps the honest static text */ }
 }
 
 // Product photo: shown only when the published catalog supplies an image_url on an approved host. Original image, never altered.
