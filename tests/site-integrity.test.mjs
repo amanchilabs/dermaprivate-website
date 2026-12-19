@@ -269,6 +269,8 @@ test('the privacy policy discloses catalog requests and browser storage made by 
   assert.match(body, /Browsing the catalog on the website/);
   assert.match(body, /read our product catalog directly from your browser/);
   assert.match(body, /Supabase, which receives your IP address/);
+  assert.match(body, /Searching by product or brand name and filtering by category or brand then happen in your browser and are not sent/);
+  assert.match(body, /Searching by ingredient sends the ingredient words you type/);
   assert.match(body, /session storage/);
   assert.match(body, /no cookies/);
 });
