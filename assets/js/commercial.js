@@ -62,7 +62,7 @@ export async function loadOffers(productId, publicationId, signal) {
     const url = safeDestination(r.destination_url);
     if (!url || r.publication_id !== publicationId || r.market_code !== CATALOG_MARKET || !safeId(r.retailer_id) || !r.retailer_name || seen.has(r.retailer_id)) continue;
     if (!isFresh(r.observed_at, now) || !notExpired(r.expires_at, now)) continue; // stale or expired tracked links are hidden
-    const price = Number(r.price_amount); const priceOk = r.currency === 'USD' && Number.isFinite(price) && price > 0;
+    const price = Number(r.price_amount); const priceOk = r.availability === 'in_stock' && r.currency === 'USD' && Number.isFinite(price) && price > 0; // a price is shown only for an in-stock offer
     const sale = Number(r.sale_price_amount);
     const saleLive = priceOk && Number.isFinite(sale) && sale > 0 && sale < price && (!r.sale_valid_from || t(r.sale_valid_from) <= now) && (!r.sale_valid_to || t(r.sale_valid_to) > now);
     seen.add(r.retailer_id);

@@ -172,12 +172,13 @@ export async function getImages(ids, signal) {
           if (!url || !['display_cache_ok', 'display_only'].includes(r.rights_status) || !Number.isInteger(pos) || pos < 0 || pos > 4 || !Number.isFinite(Date.parse(r.verified_at))) continue;
           if (r.rights_expires_at != null && !(Date.parse(r.rights_expires_at) > now)) continue;
           if (r.variant_id) continue; // product-level primary only on the website for now
-          if (!best.has(r.product_id) || pos < best.get(r.product_id).pos) best.set(r.product_id, { url, pos });
+          if (!best.has(r.product_id) || pos < best.get(r.product_id).pos) best.set(r.product_id, { url, pos, exp: r.rights_expires_at == null ? null : Date.parse(r.rights_expires_at) });
         }
-        for (const id of chunk) IMG_CACHE.set(id, best.has(id) ? { url: best.get(id).url } : null);
+        for (const id of chunk) IMG_CACHE.set(id, best.has(id) ? { url: best.get(id).url, exp: best.get(id).exp } : null);
       } catch (e) { if (e && e.name === 'AbortError') throw e; imgBackoffUntil = Date.now() + 2 * 60_000; break; }
     }
   }
-  for (const id of ids) if (IMG_CACHE.get(id)) out.set(id, IMG_CACHE.get(id));
+  const t = Date.now();
+  for (const id of ids) { const c = IMG_CACHE.get(id); if (c && (c.exp == null || c.exp > t)) out.set(id, c); } // rights expiry is re-checked on every use
   return out;
 }
