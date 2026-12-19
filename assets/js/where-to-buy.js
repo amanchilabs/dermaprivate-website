@@ -23,7 +23,7 @@ export async function hydrateWhereToBuy(section, productId, publicationId) {
     a.addEventListener('click', (e) => { if (!isFresh(o.observed) || !notExpired(o.expires)) { e.preventDefault(); a.replaceWith(h('span', { class: 'fine-print' }, 'This price just went out of date.')); } });
     return h('li', { class: 'offer-row' },
       h('span', { class: 'retailer-mark', 'aria-hidden': 'true' }, o.retailer.trim().charAt(0).toUpperCase()),
-      h('span', { class: 'offer-main' }, h('strong', {}, o.retailer), h('span', { class: 'product-meta' }, `Checked ${ago(o.observed)}`)),
+      h('span', { class: 'offer-main' }, h('strong', {}, o.retailer), h('span', { class: 'product-meta' }, `Checked ${ago(o.observed)}`), h('span', { class: 'product-meta affiliate-tag' }, 'Affiliate link')),
       h('span', { class: 'offer-price' }, o.sale ? [h('s', {}, money(o.price)), ' ', h('strong', {}, money(o.sale))] : h('strong', {}, money(o.price))), a);
   });
   body.replaceChildren(h('ul', { class: 'offer-list' }, rows), h('p', { class: 'fine-print' }, DISCLOSURE, ' Prices and availability can change at the retailer. ', h('a', { href: '/affiliate-disclosure/' }, 'Affiliate disclosure')));

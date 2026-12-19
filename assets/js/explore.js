@@ -37,7 +37,8 @@ async function start() {
         h('span', { class: 'retailer-mark', 'aria-hidden': 'true' }, r.retailer_name.trim().charAt(0).toUpperCase()),
         h('div', { class: 'retailer-main' }, h('h3', {}, r.retailer_name),
           h('p', { class: 'product-meta' }, `${r.product_count} ${categoryLabel(cat).toLowerCase()} products at this retailer. This includes products we have not reviewed for ingredients.`),
-          h('p', { class: 'fine-print' }, `Checked ${ago(r.link_verified_at)}.`)),
+          h('p', { class: 'fine-print' }, `Checked ${ago(r.link_verified_at)}.`),
+          h('p', { class: 'fine-print affiliate-tag' }, d ? 'Affiliate link: we may earn a commission at no extra cost to you.' : '')),
         h('div', { class: 'retailer-actions' }, link, toggleButton(r.retailer_id, r.retailer_name, render)));
     }));
   };

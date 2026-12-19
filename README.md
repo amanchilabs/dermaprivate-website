@@ -55,7 +55,7 @@ Generated pages never contain prices, offers, availability, retailer counts or t
 The About and Affiliate disclosure pages are unlinked, `noindex` drafts; the `RELEASE=1` gate blocks them with the other drafts.
 
 ## Owner / developer preview (local only)
-`node scripts/preview-server.mjs [--port 8750] [--lan] [--no-sample]` serves the repo on 127.0.0.1 (add `--lan` so a phone on the same Wi-Fi can open it), proxies read-only catalog requests to the published Supabase project, and answers the gated commercial views and product images with clearly labelled SAMPLE data generated in memory. Nothing sample is written to the repo or deployed; `--no-sample` shows the production-like gated state. The script is not served by the preview itself and is not part of the Render site.
+`node scripts/preview-server.mjs [--port 8750] [--lan] [--no-sample]` serves the repo on 127.0.0.1 (add `--lan` so a phone on the same Wi-Fi can open it), proxies read-only catalog requests to the published Supabase project, and answers the gated commercial views and product images with clearly labelled SAMPLE data generated in memory. Nothing sample is written to the repo or deployed; `--no-sample` shows the production-like gated state. The preview server refuses to serve `scripts/`; on Render, which publishes the repo root, the file is simply inert static text containing no secret.
 
 ## Fonts
 Inter (variable, Latin) and DM Mono 500 (Latin) are self-hosted from `assets/fonts/` under the SIL OFL 1.1 (`assets/fonts/LICENSES.txt`). Headings keep the existing serif. There are no third-party font requests.

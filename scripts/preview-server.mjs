@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local owner preview. NOT part of the deployed site (Render serves the repo root; this file is never linked).
+// Local owner preview. Render publishes the repo root, so this file is also served there as inert static text (it holds no secret and is never linked or run).
 // Serves the repo, proxies read-only catalog requests to the published Supabase project, and answers the gated commercial
 // views (offers, category counts, destinations) and product images with CLEARLY LABELLED SAMPLE DATA so the shopping UI can
 // be inspected before real data exists. Sample data is generated in memory here; it is never written into the repo.
