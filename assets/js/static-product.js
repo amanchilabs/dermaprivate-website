@@ -1,4 +1,5 @@
-import { compareStore, MAX_COMPARE, productMedia, hydrateImages } from './ui.js';
+import './static-media.js';
+import { compareStore, MAX_COMPARE } from './ui.js';
 import { getPublication, loadIndex } from './catalog.js';
 import { commercialEnabled } from './commercial.js';
 import { hydrateWhereToBuy } from './where-to-buy.js';
@@ -19,16 +20,4 @@ if (commercialEnabled()) {
   const sec = document.getElementById('where-to-buy');
   const id = document.querySelector('[data-product-id]')?.dataset.productId;
   try { const [pub, idx] = await Promise.all([getPublication(), loadIndex()]); await hydrateWhereToBuy(sec, id, pub.publication_id, idx.products.find((x) => x.product_id === id)?.category); } catch { /* keeps the honest static text */ }
-}
-
-// Product photo: shown only when the published catalog supplies an image_url on an approved host. Original image, never altered.
-{
-  const slot = document.querySelector('.product-media-lg');
-  const id = document.querySelector('[data-product-id]')?.dataset.productId;
-  if (slot && id) {
-    try {
-      const p = (await loadIndex()).products.find((x) => x.product_id === id);
-      if (p) { const m = productMedia(p, { eager: true }); m.classList.add('product-media-lg'); slot.replaceWith(m); await hydrateImages(m.parentElement, [p], { eager: true }); }
-    } catch { /* keeps the category illustration */ }
-  }
 }

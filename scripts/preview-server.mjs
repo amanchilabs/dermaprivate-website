@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Local owner preview. Render publishes the repo root, so this file is also served there as inert static text (it holds no secret and is never linked or run).
 // Serves the repo, proxies read-only catalog requests to the published Supabase project, and answers the gated commercial
-// views (offers, category counts, destinations) and product images with CLEARLY LABELLED SAMPLE DATA so the shopping UI can
+// views (offers, category counts, destinations) with CLEARLY LABELLED SAMPLE DATA so the shopping UI can
 // be inspected before real data exists. Sample data is generated in memory here; it is never written into the repo.
 //   node scripts/preview-server.mjs [--port 8750] [--lan]
 // Default binds 127.0.0.1 only. --lan binds all interfaces so a phone on the same Wi-Fi can open it. Stop with Ctrl+C.
@@ -21,8 +21,8 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': '
 const cfgSrc = await readFile(path.join(root, 'assets/js/catalog-config.js'), 'utf8');
 const UPSTREAM = /CATALOG_URL\s*=\s*'([^']+)'/.exec(cfgSrc)[1].replace(/\/$/, '');
 const KEY = /CATALOG_KEY\s*=\s*'([^']+)'/.exec(cfgSrc)[1];
-const READ_TABLES = new Set(['publication', 'capability_products', 'declarations', 'ingredients', 'variants']);
-const SAMPLE_TABLES = new Set(['product_images', 'offers', 'category_publisher_counts', 'category_destinations', 'category_featured']);
+const READ_TABLES = new Set(['publication', 'capability_products', 'declarations', 'ingredients', 'variants', 'product_images']); // product photos are always the real published ones
+const SAMPLE_TABLES = new Set(['offers', 'category_publisher_counts', 'category_destinations', 'category_featured']);
 
 async function upstream(table, query) {
   const r = await fetch(`${UPSTREAM}/rest/v1/${table}?${query}`, { headers: { apikey: KEY, 'accept-profile': 'catalog_public' } });
@@ -35,7 +35,6 @@ let all = [];
 for (let off = 0; ; off += 1000) { const rows = await upstream('capability_products', `select=product_id,name,brand_name,category&market_code=eq.US&ingredient_eligible=eq.true&order=product_id.asc&limit=1000&offset=${off}`); all = all.concat(rows); if (rows.length < 1000) break; }
 const RETAILERS = [['sample-retailer-a', 'Sample Retailer A'], ['sample-retailer-b', 'Sample Retailer B'], ['sample-retailer-c', 'Sample Retailer C']];
 const sampleProducts = all.filter((_, i) => i % 10 !== 9); // sample offers for 9 in 10 products; the rest show the unavailable state
-const imageIds = new Set(all.filter((_, i) => i % 2 === 0).map((p) => p.product_id));
 const hoursAgo = (h) => new Date(Date.now() - h * 3600000).toISOString();
 const priceOf = (id, r) => Math.round((8 + (parseInt(id.slice(0, 6), 16) % 4200) / 100 + r * 1.75) * 100) / 100;
 function offersFor(id, host) {
@@ -50,8 +49,7 @@ function countsFor() {
   for (const p of sampleProducts) for (const o of offersFor(p.product_id, 'x')) { const k = `${o.retailer_id}|${p.category}`; m.set(k, (m.get(k) || 0) + 1); }
   return [...m].map(([k, n]) => { const [rid, cat] = k.split('|'); return { market_code: 'US', category: cat, retailer_id: rid, retailer_name: RETAILERS.find((r) => r[0] === rid)[1], currency: 'USD', product_count: n, publication_id: pub, network: 'awin', link_verified_at: hoursAgo(3), link_expires_at: null }; });
 }
-const BANNER = `<div id="dp-sample-banner" role="note" style="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#1f3d2f;color:#fff;font:600 13px/1.3 system-ui,sans-serif;padding:8px 12px;text-align:center">Local preview with SAMPLE retailers, prices and images. Not real offers. The real catalog products are real.</div>`;
-const imageSvg = (id) => { const h = parseInt(id.slice(0, 4), 16) % 360; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="hsl(${h} 25% 90%)"/><rect x="150" y="110" width="100" height="280" rx="18" fill="hsl(${h} 30% 68%)"/><rect x="170" y="70" width="60" height="50" rx="8" fill="hsl(${h} 30% 50%)"/><text x="200" y="460" text-anchor="middle" font-family="sans-serif" font-size="20" fill="hsl(${h} 30% 30%)">Sample image</text></svg>`; };
+const BANNER = `<div id="dp-sample-banner" role="note" style="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#1f3d2f;color:#fff;font:600 13px/1.3 system-ui,sans-serif;padding:8px 12px;text-align:center">Local preview with SAMPLE retailers and prices. Not real offers. Products and photos are real.</div>`;
 
 function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}) { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', 'x-robots-tag': 'noindex', ...extra }); res.end(body); }
 const json = (res, v) => send(res, 200, JSON.stringify(v), 'application/json');
@@ -66,7 +64,6 @@ const server = http.createServer(async (req, res) => {
       if (SAMPLE_TABLES.has(table)) {
         if (noSample) return json(res, []);
         const q = url.searchParams;
-        if (table === 'product_images') { const ids = decodeURIComponent((q.get('product_id') || '')).replace(/^in\.\(|\)$/g, '').split(',').filter((x) => imageIds.has(x)); return json(res, ids.map((id) => ({ product_id: id, variant_id: null, position: 0, image_url: `http://${host}/__sample/image/${id}.svg`, image_source: 'sample', rights_status: 'display_only', verified_at: hoursAgo(5), rights_expires_at: null }))); }
         if (table === 'offers') { const id = (q.get('product_id') || '').replace(/^eq\./, ''); return json(res, offersFor(id, host)); }
         if (table === 'category_publisher_counts') { const cat = (q.get('category') || '').replace(/^eq\./, ''); return json(res, countsFor().filter((r) => !cat || r.category === cat)); }
         if (table === 'category_destinations') { const cat = (q.get('category') || '').replace(/^eq\./, ''); return json(res, RETAILERS.map(([rid]) => ({ market_code: 'US', category: cat, retailer_id: rid, publication_id: pub, destination_url: `http://${host}/__sample/destination?r=${rid}&c=${encodeURIComponent(cat)}`, network: 'awin', link_verified_at: hoursAgo(3), link_expires_at: null }))); }
@@ -77,7 +74,6 @@ const server = http.createServer(async (req, res) => {
       let body = await r.text();
       return send(res, r.status, body, 'application/json');
     }
-    if (p.startsWith('/__sample/image/')) return send(res, 200, imageSvg(path.basename(p, '.svg')), 'image/svg+xml');
     if (p === '/__sample/destination') return send(res, 200, `<!doctype html><meta charset="utf-8"><title>Sample destination</title><body style="font:16px system-ui;padding:2rem"><h1>Sample retailer destination</h1><p>This is a local preview stand-in. In production this would be a tracked affiliate link to a real retailer.</p><p><a href="javascript:history.back()">Back</a></p>`, 'text/html; charset=utf-8');
     if (p === '/assets/js/catalog-config.js') {
       let s = cfgSrc.replace(/COMMERCIAL_ENABLED\s*=\s*false/, 'COMMERCIAL_ENABLED = true').replace(/PREVIEW_ALLOW_HTTP\s*=\s*false/, 'PREVIEW_ALLOW_HTTP = true')
@@ -99,5 +95,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, LAN ? '0.0.0.0' : '127.0.0.1', () => {
   console.log(`DermaPrivate preview: http://127.0.0.1:${PORT}/`);
   if (LAN) for (const list of Object.values(networkInterfaces())) for (const n of list || []) if (n.family === 'IPv4' && !n.internal) console.log(`On your local network (same Wi-Fi): http://${n.address}:${PORT}/`);
-  console.log('Sample retailers, prices and images are labelled and exist only in this preview. Ctrl+C to stop.');
+  console.log(noSample ? 'Real published catalog data only (commercial features off, as in production). Ctrl+C to stop.' : 'Sample retailers and prices are labelled and exist only in this preview. Ctrl+C to stop.');
 });

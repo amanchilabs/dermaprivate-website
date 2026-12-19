@@ -100,6 +100,9 @@ export async function hydrateImages(root, products, { eager = false } = {}) {
   const byId = new Map(products.map((p) => [p.product_id, p]));
   const boxes = [...root.querySelectorAll('.product-media[data-product-id]:not(.has-photo)')];
   if (!boxes.length) return;
+  for (let i = 0; i < boxes.length; i += 25) await fill(boxes.slice(i, i + 25), byId, eager);
+}
+async function fill(boxes, byId, eager) {
   let found; try { found = await getImages(boxes.map((b) => b.dataset.productId)); } catch { return; }
   for (const box of boxes) {
     const hit = found.get(box.dataset.productId), p = byId.get(box.dataset.productId);

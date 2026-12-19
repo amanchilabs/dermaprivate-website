@@ -102,7 +102,7 @@ ${scripts || ''}</body>
 </html>
 `;
 const icon = (cat) => `<svg class="media-icon" aria-hidden="true" focusable="false"><use href="/assets/img/categories.svg#${esc(cat)}"></use></svg>`;
-const card = (p) => `<li class="product-card"><div class="product-media">${icon(p.category)}</div><p class="product-brand">${esc(p.brand_name)}</p><h3 class="product-name"><a href="${productPath(p)}">${esc(p.name)}</a></h3><p class="product-meta">${esc(label(p.category))}</p></li>`;
+const card = (p) => `<li class="product-card"><div class="product-media" data-product-id="${esc(p.product_id)}">${icon(p.category)}</div><p class="product-brand">${esc(p.brand_name)}</p><h3 class="product-name"><a href="${productPath(p)}">${esc(p.name)}</a></h3><p class="product-meta">${esc(label(p.category))}</p></li>`;
 const crumbs = (items) => `<nav class="crumbs" aria-label="Breadcrumb">${items.map(([h, t], i) => (h ? `<a href="${h}">${esc(t)}</a>` : `<span aria-current="page">${esc(t)}</span>`) + (i < items.length - 1 ? ' <span aria-hidden="true">/</span> ' : '')).join('')}</nav>`;
 const crumbLd = (items) => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map(([h, t], i) => ({ '@type': 'ListItem', position: i + 1, name: t, ...(h ? { item: `${SITE}${h}` } : {}) })) });
 const trunc = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/[\s,]+\S*$/, '')}…`);
@@ -117,7 +117,7 @@ export function renderProduct(c, d, p) {
       ${crumbs(trail)}
       <article>
         <div class="product-hero">
-          <div class="product-media product-media-lg">${icon(p.category)}</div>
+          <div class="product-media product-media-lg" data-product-id="${esc(p.product_id)}">${icon(p.category)}</div>
           <div>
             <p class="product-brand"><a href="${brandPath(p)}">${esc(p.brand_name)}</a></p>
             <h1>${esc(p.name)}</h1>
@@ -148,7 +148,7 @@ function listing(c, { route, title, desc, h1, lede, items, trail, robots, extra 
   const main = `    <section class="catalog-hero"><div class="container">${crumbs(trail)}<h1>${esc(h1)}</h1><p class="catalog-lede">${lede}</p>${extra || ''}</div></section>
     <section class="container catalog-body" aria-label="Products"><ul class="product-grid">${items.map(card).join('')}</ul>
       <p class="fine-print">Ingredient lists are shown as published and may differ from the package you buy. Retailer links and prices are not shown yet. Cosmetic information, not a diagnosis or treatment.</p></section>`;
-  return { route, html: page(c, { route, title, desc, robots, main, ld: [crumbLd(trail)] }) };
+  return { route, html: page(c, { route, title, desc, robots, main, ld: [crumbLd(trail)], scripts: '  <script type="module" src="/assets/js/static-media.js"></script>\n' }) };
 }
 
 export function generate(d) {

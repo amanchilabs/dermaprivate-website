@@ -398,3 +398,5 @@ html, body { overflow-x: clip; }
 .pref-toggle[aria-pressed="true"] { background: var(--green); color: #fff; }
 .pref-toggle[aria-pressed="true"]:hover { background: #1d553f; }
 @media (max-width: 640px) { .retailer-card, .offer-row { grid-template-columns: auto 1fr; } .retailer-actions, .offer-row .button, .offer-price { grid-column: 1 / -1; justify-content: stretch; } .retailer-actions .button, .offer-row .button { flex: 1; } }
+
+.compare-col .product-media { max-width: 220px; width: 100%; }

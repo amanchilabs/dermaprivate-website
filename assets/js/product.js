@@ -1,7 +1,7 @@
 import { getProducts, getDeclaration, getPublication, loadStaticIds, isUuid, categoryLabel } from './catalog.js';
 import { displayName, productPath } from './slug.js';
 import { hydrateWhereToBuy } from './where-to-buy.js';
-import { h, setStatus, errorMessage, publicationNote, compareStore, MAX_COMPARE } from './ui.js';
+import { h, setStatus, errorMessage, publicationNote, compareStore, MAX_COMPARE, productMedia, hydrateImages } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const status = $('status'), body = $('product');
@@ -38,7 +38,9 @@ async function start() {
       $('compare-link').hidden = false; $('compare-link').href = `/compare/?ids=${compare.ids().join(',')}`;
     });
 
+    const media = productMedia(p, { eager: true }); media.classList.add('product-media-lg');
     body.replaceChildren(
+      media,
       h('p', { class: 'product-brand' }, p.brand_name),
       h('h1', {}, p.name),
       h('p', { class: 'product-meta' }, categoryLabel(p.category), d.sizes.length ? ` · ${[...new Set(d.sizes.map((s) => `${s.size_value} ${s.size_unit}`))].join(', ')}` : '', ' · United States'),
@@ -55,6 +57,7 @@ async function start() {
         h('div', { 'data-wtb-body': true }, h('p', {}, 'Retailer offers are not available yet. We show prices and retailer links only when they are current and approved, and we do not show them otherwise.'))),
       h('p', { class: 'fine-print' }, publicationNote(publication, false), ' Cosmetic information, not a diagnosis or treatment. Always check the label on the package you buy.'));
     setStatus(status, '');
+    hydrateImages(body, [p], { eager: true });
     if (publication) hydrateWhereToBuy(document.getElementById('where-to-buy'), p.product_id, publication.publication_id, p.category);
   } catch (e) { setStatus(status, errorMessage(e), 'error'); }
 }

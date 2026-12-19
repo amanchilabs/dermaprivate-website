@@ -271,7 +271,8 @@ test('the privacy policy discloses catalog requests and browser storage made by 
   assert.match(body, /Browsing the catalog on the website/);
   assert.match(body, /read our product catalog directly from your browser/);
   assert.match(body, /Supabase, which receives your IP address/);
-  assert.match(body, /Searching by product or brand name and filtering by category or brand then happen in your browser and are not sent/);
+  assert.match(body, /Searching by product or brand name and filtering by category or brand then happen in your browser, and the words and choices themselves are not sent/);
+  assert.match(body, /asks for the photos of the products on the page by their identifiers/);
   assert.match(body, /Searching by ingredient sends the ingredient words you type/);
   assert.match(body, /session storage/);
   assert.match(body, /sets no cookies/);
@@ -279,6 +280,7 @@ test('the privacy policy discloses catalog requests and browser storage made by 
   assert.match(body, /local storage on this device/);
   assert.match(body, /never sent to us or to anyone else/);
   assert.match(body, /affiliate link/);
+  assert.match(body, /shows product photos, but does not yet show prices or retailer links/);
 });
 
 test('the catalog never displays prices, retailer links, ratings or images it does not have', () => {
