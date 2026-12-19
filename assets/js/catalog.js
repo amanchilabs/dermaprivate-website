@@ -22,7 +22,7 @@ export function isPublishableKey(key) {
 if (!isPublishableKey(CATALOG_KEY)) throw new Error('Only a publishable (anon) catalog key may be used on this website.');
 const BASE = CATALOG_URL.replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
 
-async function request(table, query, { count = false, signal } = {}) {
+export async function request(table, query, { count = false, signal } = {}) {
   let res;
   try {
     res = await fetch(`${BASE}/rest/v1/${table}?${query}`, {

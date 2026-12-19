@@ -65,7 +65,7 @@ export function errorMessage(e) {
   return 'The catalog could not be loaded right now. Please check your connection and try again.';
 }
 
-import { IMAGE_HOSTS } from './catalog-config.js';
+import { IMAGE_HOSTS, PREVIEW_ALLOW_HTTP } from './catalog-config.js';
 import { productPath } from './slug.js';
 export { productPath };
 
@@ -82,7 +82,7 @@ export function categoryIcon(slug, cls) {
 export function imageOf(p) {
   try {
     const u = new URL(p && p.image_url);
-    return u.protocol === 'https:' && IMAGE_HOSTS.includes(u.hostname) ? u.href : null;
+    return (u.protocol === 'https:' || (PREVIEW_ALLOW_HTTP && u.protocol === 'http:')) && IMAGE_HOSTS.includes(u.hostname) ? u.href : null;
   } catch { return null; }
 }
 
@@ -91,7 +91,7 @@ export function productMedia(p, { eager = false } = {}) {
   const box = h('div', { class: 'product-media' }, categoryIcon(p.category, 'media-icon'));
   const src = imageOf(p);
   if (src) {
-    const img = h('img', { src, alt: p.image_alt || `${p.brand_name} ${p.name}`, width: 400, height: 500, loading: eager ? 'eager' : 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+    const img = h('img', { src, alt: p.image_alt || (p.name.toLowerCase().startsWith(String(p.brand_name).toLowerCase()) ? p.name : `${p.brand_name} ${p.name}`), width: 400, height: 500, loading: eager ? 'eager' : 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
     img.addEventListener('error', () => img.remove(), { once: true });
     box.prepend(img); box.classList.add('has-photo');
   }

@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbfaf5">
-  <meta name="description" content="Retailer shopping for DermaPrivate categories. Not available yet.">
+  <meta name="description" content="Retailer shopping for DermaPrivate categories, shown only when current and approved.">
   <meta name="robots" content="noindex, follow">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="DermaPrivate">
   <meta property="og:title" content="Explore more retailers — DermaPrivate">
-  <meta property="og:description" content="Retailer shopping for DermaPrivate categories. Not available yet.">
+  <meta property="og:description" content="Retailer shopping for DermaPrivate categories, shown only when current and approved.">
   <meta property="og:url" content="https://www.dermaprivate.app/explore/">
   <meta name="twitter:card" content="summary">
   <link rel="canonical" href="https://www.dermaprivate.app/explore/">
@@ -58,12 +58,14 @@
     </div>
   </header>
   <main id="main-content">
-    <section class="catalog-hero"><div class="container"><p class="eyebrow">Explore more</p><h1>Explore more retailers.</h1><p class="catalog-lede">Beyond the DermaPrivate catalog, some retailers carry more products in each category. When current, approved retailer inventory is available, it will appear here, clearly separated from the products whose ingredient lists we have reviewed.</p></div></section>
-    <section class="container catalog-body" aria-label="Retailer shopping">
-      <p class="catalog-status" role="status" data-kind="info" id="explore-status">Retailer shopping is not available yet. We do not show retailers, product counts or links until they are current and approved for this website.</p>
-      <div class="two-col-note"><div class="card-note"><h2>What you will see</h2><ul><li>The retailer and the product category.</li><li>How many products are available, and when that was last checked.</li><li>A clear label on every affiliate link, next to the link.</li></ul></div>
-      <div class="card-note"><h2>What stays separate</h2><ul><li><strong>Curated catalog:</strong> products with a published ingredient declaration.</li><li><strong>Retailer inventory:</strong> products we have not assessed. We will say so.</li></ul></div></div>
-      <p><a class="button" href="/discover/">Browse the catalog <span aria-hidden="true">→</span></a></p>
+    <section class="catalog-hero"><div class="container"><p class="eyebrow">Explore more</p><h1>Explore more retailers.</h1><p class="catalog-lede">Beyond the DermaPrivate catalog, some retailers carry more products in each category. When current, approved retailer inventory is available it appears here, clearly separated from the products whose ingredient lists we have reviewed.</p>
+      <div id="controls" class="filters"><div class="field"><label for="category">Category</label><select id="category" name="category"></select></div></div></div></section>
+    <section class="container catalog-body" aria-label="Retailers">
+      <noscript><p class="catalog-status" data-kind="error">Retailer shopping needs JavaScript. You can still browse the catalog on <a href="/discover/">Discover</a>.</p></noscript>
+      <p id="explore-status" class="catalog-status" role="status" aria-live="polite" data-kind="info">Retailer shopping is not available yet. We do not show retailers, product counts or links until they are current and approved for this website.</p>
+      <p id="pref-note" class="catalog-status" role="status" aria-live="polite"></p>
+      <ul id="retailer-list" class="retailer-list"></ul>
+      <p class="fine-print">Retailer counts include products we have not reviewed for ingredients. Links are affiliate links: we may earn a commission if you buy, at no extra cost to you. <a href="/retailers/">All retailers and preferences</a>. Preferred retailers are saved only in this browser.</p>
     </section>
   </main>
   <footer class="site-footer">
@@ -80,5 +82,6 @@
     <div class="container footer-bottom"><p>© 2026 Amanchi Labs. All rights reserved.</p><a href="mailto:support@amanchilabs.com">Contact</a><a href="/privacy/">Privacy</a></div>
   </footer>
   <script src="/script.js" defer></script>
+  <script type="module" src="/assets/js/explore.js"></script>
 </body>
 </html>

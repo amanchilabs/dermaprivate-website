@@ -8,3 +8,7 @@ export const CATALOG_MARKET = 'US';
 export const IMAGE_HOSTS = [];
 // Commercial surfaces (offers, prices, retailer links, counts) stay off until fresh, eligible, website-authorised data exists.
 export const COMMERCIAL_ENABLED = false;
+// Affiliate redirect hosts a tracked destination may point at. A destination is shown only when it is https on one of these hosts.
+export const AFFILIATE_HOSTS = ['www.awin1.com', 'click.linksynergy.com'];
+// Local preview only (scripts/preview-server.mjs serves a modified copy of this file): allows http for the preview host. Always false in the repo.
+export const PREVIEW_ALLOW_HTTP = false;

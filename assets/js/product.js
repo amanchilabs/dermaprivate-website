@@ -1,5 +1,6 @@
 import { getProducts, getDeclaration, getPublication, loadStaticIds, isUuid, categoryLabel } from './catalog.js';
 import { displayName, productPath } from './slug.js';
+import { hydrateWhereToBuy } from './where-to-buy.js';
 import { h, setStatus, errorMessage, publicationNote, compareStore, MAX_COMPARE } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -49,11 +50,12 @@ async function start() {
           d.ingredients.length ? h('ol', { class: 'ingredient-list' }, d.ingredients.map((i) => h('li', {}, i.raw_label))) : null,
           h('p', { class: 'fine-print' }, `Source: ${d.declaration.source_name || 'DermaPrivate reviewer verification'}${d.declaration.license_ref ? ` (${d.declaration.license_ref})` : ''}. Ingredient order is as declared. No verification date is shown because the catalog does not record one for this product.`),
         ] : h('p', {}, 'The published ingredient declaration for this product is not available.')),
-      h('section', { class: 'detail-block', 'aria-labelledby': 'buy-h' },
+      h('section', { class: 'detail-block', 'aria-labelledby': 'buy-h', id: 'where-to-buy' },
         h('h2', { id: 'buy-h' }, 'Where to buy'),
-        h('p', {}, 'Retailer offers are not available yet. We show prices and retailer links only when they are current and approved, and we do not show them otherwise.')),
+        h('div', { 'data-wtb-body': true }, h('p', {}, 'Retailer offers are not available yet. We show prices and retailer links only when they are current and approved, and we do not show them otherwise.'))),
       h('p', { class: 'fine-print' }, publicationNote(publication, false), ' Cosmetic information, not a diagnosis or treatment. Always check the label on the package you buy.'));
     setStatus(status, '');
+    if (publication) hydrateWhereToBuy(document.getElementById('where-to-buy'), p.product_id, publication.publication_id);
   } catch (e) { setStatus(status, errorMessage(e), 'error'); }
 }
 start();

@@ -1,4 +1,7 @@
-import { compareStore, MAX_COMPARE } from './ui.js';
+import { compareStore, MAX_COMPARE, productMedia, imageOf } from './ui.js';
+import { getPublication, loadIndex } from './catalog.js';
+import { commercialEnabled } from './commercial.js';
+import { hydrateWhereToBuy } from './where-to-buy.js';
 const btn = document.querySelector('[data-compare]');
 if (btn) {
   const id = btn.dataset.compare, note = document.getElementById('compare-note'), link = document.getElementById('compare-link');
@@ -9,4 +12,23 @@ if (btn) {
     note.textContent = ''; if (!store.has(id)) store.toggle(id); sync();
   });
   sync();
+}
+
+// Commercial data is runtime-only and off until enabled: the static page never contains prices or links.
+if (commercialEnabled()) {
+  const sec = document.getElementById('where-to-buy');
+  const id = document.querySelector('[data-product-id]')?.dataset.productId;
+  try { const pub = await getPublication(); await hydrateWhereToBuy(sec, id, pub.publication_id); } catch { /* keeps the honest static text */ }
+}
+
+// Product photo: shown only when the published catalog supplies an image_url on an approved host. Original image, never altered.
+{
+  const slot = document.querySelector('.product-media-lg');
+  const id = document.querySelector('[data-product-id]')?.dataset.productId;
+  if (slot && id) {
+    try {
+      const p = (await loadIndex()).products.find((x) => x.product_id === id);
+      if (p && imageOf(p)) { const m = productMedia(p, { eager: true }); m.classList.add('product-media-lg'); slot.replaceWith(m); }
+    } catch { /* keeps the category illustration */ }
+  }
 }

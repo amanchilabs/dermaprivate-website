@@ -53,3 +53,12 @@ Publication procedure: (1) regenerate on a task branch after Muse publishes a ne
 Generated pages never contain prices, offers, availability, retailer counts or tracked links; those are runtime-only and stay off (`COMMERCIAL_ENABLED=false` in `assets/js/catalog-config.js`) until fresh, eligible, website-authorised data exists. Product images are rendered only from `https` URLs on hosts in `IMAGE_HOSTS` (empty until Muse publishes image fields with documented web display rights).
 
 The About and Affiliate disclosure pages are unlinked, `noindex` drafts; the `RELEASE=1` gate blocks them with the other drafts.
+
+## Owner / developer preview (local only)
+`node scripts/preview-server.mjs [--port 8750] [--lan] [--no-sample]` serves the repo on 127.0.0.1 (add `--lan` so a phone on the same Wi-Fi can open it), proxies read-only catalog requests to the published Supabase project, and answers the gated commercial views and product images with clearly labelled SAMPLE data generated in memory. Nothing sample is written to the repo or deployed; `--no-sample` shows the production-like gated state. The script is not served by the preview itself and is not part of the Render site.
+
+## Fonts
+Inter (variable, Latin) and DM Mono 500 (Latin) are self-hosted from `assets/fonts/` under the SIL OFL 1.1 (`assets/fonts/LICENSES.txt`). Headings keep the existing serif. There are no third-party font requests.
+
+## Commercial gating
+`COMMERCIAL_ENABLED` (assets/js/catalog-config.js) stays `false` until fresh, eligible, website-authorised data exists. Retailer counts, destinations and offers are read at run time from `category_publisher_counts`, `category_destinations` and `offers`, re-checked for freshness (26 h) and expiry, and links are shown only on `AFFILIATE_HOSTS`. Product photos need an `image_url` column on `capability_products` (add it to `INDEX_FIELDS` in catalog.js) and the supplier host in `IMAGE_HOSTS`.

@@ -182,7 +182,7 @@ test('homepage states beta status, limitations and affiliate links', () => {
 
 test('terms cover the required subjects and preserve consumer rights', () => {
   const body = text('/terms/');
-  for (const subject of ['Who provides DermaPrivate', 'Who may use it', 'Not medical advice', 'Your responsibilities', 'Free features', 'DermaPrivate Pro', 'refunds', 'your own Groq key', 'affiliate', 'shipping', 'backups and recovery', 'Intellectual property', 'Availability', 'Limitation of liability', 'Governing law', 'Changes to these terms', 'Contact']) {
+  for (const subject of ['Who provides DermaPrivate', 'Who may use it', 'Not medical advice', 'Your responsibilities', 'Free features', 'DermaPrivate Pro', 'refunds', 'your own AI key', 'affiliate', 'shipping', 'backups and recovery', 'Intellectual property', 'Availability', 'Limitation of liability', 'Governing law', 'Changes to these terms', 'Contact']) {
     assert.ok(body.toLowerCase().includes(subject.toLowerCase()), `terms missing ${subject}`);
   }
   assert.match(body, /one-time, non-consumable purchase\. It is not a subscription/);
@@ -260,8 +260,10 @@ test('the catalog client is read-only, anonymous and sends no visitor identifier
   assert.match(src, /method:\s*'GET'/);
   assert.match(src, /credentials:\s*'omit'/);
   assert.doesNotMatch(src, /method:\s*'(?:POST|PUT|PATCH|DELETE)'|localStorage|document\.cookie|navigator\.sendBeacon/);
-  const storage = readFileSync(path.join(root, 'assets', 'js', 'ui.js'), 'utf8');
-  assert.doesNotMatch(storage, /localStorage|document\.cookie/);
+  for (const f of ['ui.js', 'commercial.js', 'where-to-buy.js', 'explore.js', 'retailers.js', 'discover.js', 'product.js', 'compare.js']) assert.doesNotMatch(readFileSync(path.join(root, 'assets', 'js', f), 'utf8'), /localStorage|document\.cookie|sendBeacon/, f);
+  const prefs = readFileSync(path.join(root, 'assets', 'js', 'prefs.js'), 'utf8');
+  assert.match(prefs, /dp-preferred-retailers/);
+  assert.doesNotMatch(prefs, /fetch\(|XMLHttpRequest|sendBeacon|document\.cookie/);
 });
 
 test('the privacy policy discloses catalog requests and browser storage made by the website', () => {
@@ -272,7 +274,11 @@ test('the privacy policy discloses catalog requests and browser storage made by 
   assert.match(body, /Searching by product or brand name and filtering by category or brand then happen in your browser and are not sent/);
   assert.match(body, /Searching by ingredient sends the ingredient words you type/);
   assert.match(body, /session storage/);
-  assert.match(body, /no cookies/);
+  assert.match(body, /sets no cookies/);
+  assert.match(body, /Preferred retailers, product images and retailer links/);
+  assert.match(body, /local storage on this device/);
+  assert.match(body, /never sent to us or to anyone else/);
+  assert.match(body, /affiliate link/);
 });
 
 test('the catalog never displays prices, retailer links, ratings or images it does not have', () => {
@@ -305,4 +311,49 @@ test('generated static pages are current with the checked-in manifest', () => {
     assert.ok(html.includes(`<link rel="canonical" href="https://www.dermaprivate.app${p.path}">`), p.path);
     assert.ok(html.includes(p.id), `${p.path} lacks its product id`);
   }
+});
+
+import { pathToFileURL } from 'node:url';
+test('commercial surfaces are gated off and fail closed', async () => {
+  const cfg = readFileSync(path.join(root, 'assets', 'js', 'catalog-config.js'), 'utf8');
+  assert.match(cfg, /COMMERCIAL_ENABLED\s*=\s*false/);
+  assert.match(cfg, /PREVIEW_ALLOW_HTTP\s*=\s*false/);
+  assert.match(cfg, /IMAGE_HOSTS\s*=\s*\[\]/);
+  const src = readFileSync(path.join(root, 'assets', 'js', 'commercial.js'), 'utf8');
+  assert.match(src, /if \(!commercialEnabled\(\)\) return/);
+  assert.doesNotMatch(src, /https?:\/\/(?!\\)/, 'no hardcoded hosts');
+  for (const route of ['/explore/', '/retailers/']) assert.match(htmlFor(route), /noindex/);
+});
+
+test('retailer preference ordering is stable, bounded and local', async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const m = await import(pathToFileURL(path.join(root, 'assets', 'js', 'prefs.js')).href);
+  const rows = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+  assert.deepEqual(m.preferredFirst(rows, (r) => r.id).map((r) => r.id), ['a', 'b', 'c', 'd']);
+  m.setPreferred('c', true); m.setPreferred('a', true);
+  assert.deepEqual(m.preferredFirst(rows, (r) => r.id).map((r) => r.id), ['c', 'a', 'b', 'd']);
+  m.setPreferred('c', false);
+  assert.deepEqual(m.preferredFirst(rows, (r) => r.id).map((r) => r.id), ['a', 'b', 'c', 'd']);
+  store.set('dp-preferred-retailers', '{"bad":1}'); assert.deepEqual(m.preferredRetailers(), []);
+  store.set('dp-preferred-retailers', JSON.stringify(Array.from({ length: 50 }, (_, i) => `r${i}`))); assert.equal(m.preferredRetailers().length, 10);
+  assert.equal(m.setPreferred('zz', true).ok, false);
+  m.clearPreferred(); assert.deepEqual(m.preferredRetailers(), []);
+  delete globalThis.localStorage;
+});
+
+test('commercial freshness and destination rules reject stale, expired and off-host data', async () => {
+  const cfgPath = pathToFileURL(path.join(root, 'assets', 'js', 'commercial.js')).href;
+  globalThis.sessionStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const c = await import(cfgPath);
+  const now = Date.now(), H = 3600000;
+  assert.equal(c.isFresh(new Date(now - 25 * H).toISOString(), now), true);
+  assert.equal(c.isFresh(new Date(now - 27 * H).toISOString(), now), false);
+  assert.equal(c.isFresh(new Date(now + 3 * H).toISOString(), now), false);
+  assert.equal(c.isFresh('nonsense', now), false);
+  assert.equal(c.notExpired(new Date(now - 1000).toISOString(), now), false);
+  assert.equal(c.notExpired(null, now), true);
+  assert.equal(c.safeDestination('https://www.awin1.com/cread.php?x=1'), 'https://www.awin1.com/cread.php?x=1');
+  for (const bad of ['http://www.awin1.com/x', 'https://evil.example/x', 'javascript:alert(1)', 'https://user:pw@www.awin1.com/x', 'not a url']) assert.equal(c.safeDestination(bad), null, bad);
+  delete globalThis.sessionStorage;
 });
