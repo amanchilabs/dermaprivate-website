@@ -1,0 +1,133 @@
+// Read-only client for the published DermaPrivate catalog (Supabase PostgREST, schema catalog_public).
+// Anonymous, publishable-key access only. No account, no profile, nothing the visitor types is stored remotely.
+import { CATALOG_URL, CATALOG_KEY, CATALOG_MARKET } from './catalog-config.js';
+
+export class CatalogError extends Error {
+  constructor(code, message) { super(message || code); this.code = code; }
+}
+
+/** Allowlist, not blocklist: only a publishable key or an anon-role JWT may ever ship in this site. */
+export function isPublishableKey(key) {
+  if (typeof key !== 'string' || key.length < 20) return false;
+  if (key.startsWith('sb_publishable_')) return true;
+  if (key.startsWith('sb_secret_')) return false;
+  const parts = key.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return payload.role === 'anon';
+  } catch { return false; }
+}
+
+if (!isPublishableKey(CATALOG_KEY)) throw new Error('Only a publishable (anon) catalog key may be used on this website.');
+const BASE = CATALOG_URL.replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
+
+async function request(table, query, { count = false, signal } = {}) {
+  let res;
+  try {
+    res = await fetch(`${BASE}/rest/v1/${table}?${query}`, {
+      method: 'GET', signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'strict-origin-when-cross-origin',
+      headers: { apikey: CATALOG_KEY, 'accept-profile': 'catalog_public', accept: 'application/json', ...(count ? { prefer: 'count=exact' } : {}) },
+    });
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw e;
+    throw new CatalogError('network', 'The catalog could not be reached.');
+  }
+  if (!res.ok) throw new CatalogError(res.status === 429 ? 'busy' : 'service', `The catalog responded with ${res.status}.`);
+  let rows;
+  try { rows = await res.json(); } catch { throw new CatalogError('service', 'The catalog response was not readable.'); }
+  if (!Array.isArray(rows)) throw new CatalogError('service', 'Unexpected catalog response.');
+  const range = res.headers.get('content-range');
+  const total = range && /\/(\d+)$/.test(range) ? Number(range.split('/')[1]) : null;
+  return { rows, total };
+}
+
+const enc = encodeURIComponent;
+const market = `market_code=eq.${CATALOG_MARKET}`;
+/** PostgREST filter values: allow only uuid characters in in.() lists. */
+const uuidList = (ids) => ids.filter((v) => /^[0-9a-f-]{36}$/i.test(v)).join(',');
+export const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v || '');
+/** A search term may not carry PostgREST operators or wildcards. */
+export const cleanTerm = (s) => String(s || '').replace(/[%*,()\\:"']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+
+export const categoryLabel = (slug) => { const t = String(slug || '').replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+export async function getPublication(signal) {
+  const { rows } = await request('publication', 'select=publication_id,content_version,schema_version,published_at&limit=1', { signal });
+  if (!rows[0]) throw new CatalogError('empty', 'No catalog publication is available.');
+  return rows[0];
+}
+
+const INDEX_FIELDS = 'product_id,brand_id,brand_name,name,category,formulation_id';
+const CACHE_PREFIX = 'dp-catalog-index:';
+
+/**
+ * Product index for the whole browsable catalog, cached per publication in sessionStorage (cleared when the tab closes).
+ * If the publication cannot be checked but a cached copy exists, it is returned with stale: true.
+ */
+export async function loadIndex(signal) {
+  let publication = null;
+  try { publication = await getPublication(signal); }
+  catch (e) {
+    if (e && e.name === 'AbortError') throw e;
+    const cached = readAnyCache();
+    if (cached) return { ...cached, stale: true };
+    throw e;
+  }
+  const key = CACHE_PREFIX + publication.publication_id;
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(key) || 'null');
+    if (hit && Array.isArray(hit.products)) return { publication, products: hit.products, stale: false };
+  } catch { /* storage unavailable or damaged: fetch */ }
+  const products = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { rows } = await request('capability_products', `select=${INDEX_FIELDS}&${market}&ingredient_eligible=eq.true&order=brand_name.asc,name.asc,product_id.asc&limit=1000&offset=${offset}`, { signal });
+    products.push(...rows);
+    if (rows.length < 1000) break;
+  }
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (k && k.startsWith(CACHE_PREFIX)) sessionStorage.removeItem(k); }
+    sessionStorage.setItem(key, JSON.stringify({ products }));
+  } catch { /* quota: continue without cache */ }
+  return { publication, products, stale: false };
+}
+
+function readAnyCache() {
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(CACHE_PREFIX)) {
+        const hit = JSON.parse(sessionStorage.getItem(k));
+        if (hit && Array.isArray(hit.products)) return { publication: { publication_id: k.slice(CACHE_PREFIX.length) }, products: hit.products };
+      }
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
+/** Formulation ids whose declared ingredients contain the term. Capped: the result says when it was cut off. */
+export async function searchIngredient(term, signal) {
+  const t = cleanTerm(term);
+  if (t.length < 2) return { formulationIds: new Set(), truncated: false };
+  const cap = 2000;
+  const { rows } = await request('ingredients', `select=formulation_id&raw_label=ilike.*${enc(t)}*&limit=${cap}`, { signal });
+  return { formulationIds: new Set(rows.map((r) => r.formulation_id)), truncated: rows.length >= cap };
+}
+
+export async function getProducts(ids, signal) {
+  const list = uuidList(ids);
+  if (!list) return [];
+  const { rows } = await request('capability_products', `select=${INDEX_FIELDS},market_code&${market}&product_id=in.(${list})`, { signal });
+  return rows;
+}
+
+/** Verbatim declaration, ordered ingredient labels and sizes for one formulation. */
+export async function getDeclaration(formulationId, signal) {
+  if (!isUuid(formulationId)) throw new CatalogError('notfound', 'Unknown product.');
+  const [decl, ing, variants] = await Promise.all([
+    request('declarations', `select=declaration_text,completeness,verification_state,source_name,attribution,license_ref,reviewed_at&formulation_id=eq.${formulationId}&limit=1`, { signal }),
+    request('ingredients', `select=ordinal,raw_label&formulation_id=eq.${formulationId}&order=ordinal.asc&limit=500`, { signal }),
+    request('variants', `select=size_value,size_unit&formulation_id=eq.${formulationId}&${market}&limit=20`, { signal }),
+  ]);
+  return { declaration: decl.rows[0] || null, ingredients: ing.rows, sizes: variants.rows.filter((v) => v.size_value && v.size_unit) };
+}

@@ -14,6 +14,7 @@ const pages = [
   '/accessibility/',
   '/content-rights/',
   '/beta-privacy/',
+  '/discover/',
 ];
 const fileFor = (route) => route === '/'
   ? path.join(root, 'index.html')
@@ -225,4 +226,56 @@ test('Content Rights keeps the historical ODbL attribution without presenting th
   assert.match(body, /Historical data source/);
   assert.match(body, /DermaPrivate 2\.0 does not use Open Beauty Facts/);
   assert.ok(htmlFor('/content-rights/').includes('https://opendatacommons.org/licenses/odbl/1-0/'));
+});
+
+test('catalog pages exist, read only the catalog, and keep their shells consistent', () => {
+  for (const route of ['/product/', '/compare/']) {
+    const html = htmlFor(route);
+    assert.equal(canonical(html), `https://www.dermaprivate.app${route}`);
+    assert.match(html, /aria-label=["']Primary navigation["']/);
+    assert.match(html, /<footer\b/i);
+  }
+  assert.match(htmlFor('/compare/'), /<meta name="robots" content="noindex/);
+  assert.doesNotMatch(htmlFor('/product/'), /noindex/);
+  for (const route of [...pages, '/support/', '/product/', '/compare/']) assert.ok(htmlFor(route).includes('href="/discover/"'), `${route} lacks Discover link`);
+});
+
+test('the website ships only a publishable catalog key and never a secret', () => {
+  const dir = path.join(root, 'assets', 'js');
+  const config = readFileSync(path.join(dir, 'catalog-config.js'), 'utf8');
+  const key = config.match(/CATALOG_KEY\s*=\s*'([^']+)'/)?.[1] ?? '';
+  const publishable = key.startsWith('sb_publishable_') || (() => { try { return JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role === 'anon'; } catch { return false; } })();
+  assert.ok(publishable, 'catalog key must be a publishable or anon-role key');
+  assert.match(config, /CATALOG_URL\s*=\s*'https:\/\/[a-z0-9]+\.supabase\.co'/);
+  for (const file of ['catalog-config.js', 'catalog.js', 'ui.js', 'discover.js', 'product.js', 'compare.js']) {
+    const src = readFileSync(path.join(dir, file), 'utf8');
+    assert.doesNotMatch(src, /eval\(|document\.write|innerHTML/, `${file} contains a forbidden pattern`);
+    if (file !== 'catalog.js') assert.doesNotMatch(src, /service_role|sb_secret_|SUPABASE_SERVICE/, `${file} mentions a secret key`);
+  }
+  for (const route of [...pages, '/support/', '/product/', '/compare/']) assert.ok(!htmlFor(route).includes(key), `${route} embeds the key`);
+});
+
+test('the catalog client is read-only, anonymous and sends no visitor identifiers', () => {
+  const src = readFileSync(path.join(root, 'assets', 'js', 'catalog.js'), 'utf8');
+  assert.match(src, /method:\s*'GET'/);
+  assert.match(src, /credentials:\s*'omit'/);
+  assert.doesNotMatch(src, /method:\s*'(?:POST|PUT|PATCH|DELETE)'|localStorage|document\.cookie|navigator\.sendBeacon/);
+  const storage = readFileSync(path.join(root, 'assets', 'js', 'ui.js'), 'utf8');
+  assert.doesNotMatch(storage, /localStorage|document\.cookie/);
+});
+
+test('the privacy policy discloses catalog requests and browser storage made by the website', () => {
+  const body = text('/privacy/');
+  assert.match(body, /Browsing the catalog on the website/);
+  assert.match(body, /read our product catalog directly from your browser/);
+  assert.match(body, /Supabase, which receives your IP address/);
+  assert.match(body, /session storage/);
+  assert.match(body, /no cookies/);
+});
+
+test('the catalog never displays prices, retailer links, ratings or images it does not have', () => {
+  for (const file of ['product.js', 'discover.js', 'compare.js', 'ui.js']) {
+    const src = readFileSync(path.join(root, 'assets', 'js', file), 'utf8');
+    assert.doesNotMatch(src, /destination_url|image_url|<img|createElement\(['"]img|aggregateRating|ratingValue|request\(['"](?:offers|eligible_products|category_)/i, `${file} references commercial data`);
+  }
 });

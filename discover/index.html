@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfaf5">
+  <meta name="description" content="Search skincare products by name, brand, category and ingredient, and read each published ingredient declaration. No account needed.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DermaPrivate">
+  <meta property="og:title" content="Discover skincare by ingredients — DermaPrivate">
+  <meta property="og:description" content="Search skincare products by name, brand, category and ingredient, and read each published ingredient declaration. No account needed.">
+  <meta property="og:url" content="https://www.dermaprivate.app/discover/">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://www.dermaprivate.app/discover/">
+  <link rel="icon" href="/assets/brand/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <title>Discover skincare by ingredients — DermaPrivate</title>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="DermaPrivate home">
+        <img class="brand-wordmark" src="/assets/brand/header-wordmark.png" alt="DermaPrivate by Amanchi Labs" width="900" height="300">
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open navigation"><span aria-hidden="true">☰</span></button>
+      <nav id="site-nav" class="site-nav" aria-label="Primary navigation">
+        <a class="nav-link" href="/discover/">Discover</a>
+        <details class="nav-group">
+          <summary>Product</summary>
+          <div class="nav-dropdown">
+            <a href="/#how-it-works">How it works</a>
+            <a href="/#features">Features</a>
+            <a href="/#faq">FAQ</a>
+          </div>
+        </details>
+        <details class="nav-group">
+          <summary>Privacy &amp; access</summary>
+          <div class="nav-dropdown">
+            <a href="/privacy/">Privacy overview</a>
+            <a href="/ai-data/">AI &amp; data use</a>
+            <a href="/ai-setup/">AI setup</a>
+            <a href="/accessibility/">Accessibility</a>
+            <a href="/terms/">Terms</a>
+          </div>
+        </details>
+        <details class="nav-group">
+          <summary>Support</summary>
+          <div class="nav-dropdown">
+            <a href="/support/">Support page</a>
+            <a href="mailto:support@amanchilabs.com">Email support</a>
+            <a href="mailto:support@amanchilabs.com?subject=Accessibility%20feedback">Accessibility feedback</a>
+          </div>
+        </details>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="catalog-hero" aria-labelledby="discover-title">
+      <div class="container">
+        <p class="eyebrow">Discover</p>
+        <h1 id="discover-title">Find skincare by what is in it.</h1>
+        <p class="catalog-lede">Browse the DermaPrivate catalog of United States skincare products. Each product shows its ingredient declaration as published, with no account and no profile.</p>
+        <form id="filters" class="filters" role="search" aria-label="Search products">
+          <div class="field field-wide"><label for="q">Product or brand</label><input id="q" name="q" type="search" autocomplete="off" maxlength="60" placeholder="For example: cleanser"></div>
+          <div class="field"><label for="category">Category</label><select id="category" name="category"><option value="">All categories</option></select></div>
+          <div class="field"><label for="brand">Brand</label><select id="brand" name="brand"><option value="">All brands</option></select></div>
+          <div class="field"><label for="ingredient">Contains ingredient</label><input id="ingredient" name="ingredient" type="search" autocomplete="off" maxlength="60" placeholder="For example: niacinamide"></div>
+          <div class="field-actions"><button class="button" type="submit">Search</button><button id="reset" class="button button-quiet" type="button">Clear</button></div>
+        </form>
+      </div>
+    </section>
+    <section class="container catalog-body" aria-label="Results">
+      <noscript><p class="catalog-status" data-kind="error">The catalog needs JavaScript to load. Without it you can still read how DermaPrivate works on the <a href="/">home page</a>.</p></noscript>
+      <p id="status" class="catalog-status" role="status" aria-live="polite"></p>
+      <ul id="results" class="product-grid"></ul>
+      <div id="pager" class="pager"></div>
+      <p id="publication-note" class="fine-print"></p>
+      <p class="fine-print">Ingredient lists are shown as published and may differ from the package you buy, so always check the label. Retailer links and prices are not shown yet. Cosmetic information, not a diagnosis or treatment.</p>
+    </section>
+    <div id="compare-tray" class="compare-tray" hidden>
+      <span id="compare-count" role="status">0 selected</span>
+      <span id="compare-msg" class="compare-msg" role="status"></span>
+      <a id="compare-go" class="button" href="/compare/" aria-disabled="true">Compare</a>
+      <button id="compare-clear" class="button button-quiet" type="button">Clear</button>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand-block">
+        <a class="footer-brand" href="/" aria-label="DermaPrivate home"><img src="/assets/brand/app-icon.png" alt="" width="44" height="44"><span><strong>DermaPrivate</strong><small>BY AMANCHI LABS</small></span></a>
+        <p>Your private skincare routine companion.</p>
+        <a class="footer-company" href="https://amanchilabs.com/" target="_blank" rel="noopener noreferrer">A product by Amanchi Labs <span aria-hidden="true">↗</span></a>
+      </div>
+      <nav class="footer-group" aria-label="Product links"><h2>Product</h2><a href="/discover/">Discover</a><a href="/#how-it-works">How it works</a><a href="/#features">Features</a><a href="/#faq">FAQ</a></nav>
+      <nav class="footer-group" aria-label="Privacy and accessibility links"><h2>Privacy & access</h2><a href="/privacy/">Privacy overview</a><a href="/ai-data/">AI & data use</a><a href="/ai-setup/">AI setup</a><a href="/accessibility/">Accessibility</a><a href="/content-rights/">Content Rights</a><a href="/terms/">Terms</a><a href="/beta-privacy/">Beta privacy</a></nav>
+      <nav class="footer-group" aria-label="Support links"><h2>Support</h2><a href="/support/">Support page</a><a href="mailto:support@amanchilabs.com">Email support</a><a href="mailto:support@amanchilabs.com?subject=Accessibility%20feedback">Accessibility feedback</a></nav>
+    </div>
+    <div class="container footer-bottom"><p>© 2026 Amanchi Labs. All rights reserved.</p><a href="mailto:support@amanchilabs.com">Contact</a><a href="/privacy/">Privacy</a></div>
+  </footer>
+  <script src="/script.js" defer></script>
+  <script type="module" src="/assets/js/discover.js"></script>
+</body>
+</html>
