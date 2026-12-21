@@ -267,7 +267,7 @@ test('replaced legal pages are preserved as unlinked, unindexed archives with a 
 
 // Run with RELEASE=1 before publishing: drafts and unfilled fields must not reach the live site.
 test('release gate: no draft banner or placeholder', { skip: process.env.RELEASE !== '1' }, () => {
-  const files = [...pages, '/support/', '/about/', '/affiliate-disclosure/'].map(fileFor).concat(['terms/archive/2026-10-14', 'privacy/archive/2026-11-04', 'content-rights/archive/2026-10-15'].map((p) => path.join(root, p, 'index.html')));
+  const files = [...pages, '/support/', '/about/', '/affiliate-disclosure/', '/disclaimer/'].map(fileFor).concat(['terms/archive/2026-10-14', 'privacy/archive/2026-11-04', 'content-rights/archive/2026-10-15'].map((p) => path.join(root, p, 'index.html')));
   for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /draft-banner|\[date of publication\]|\[Retention period|to be confirmed|<!-- unapproved:/i, file);
 });
 
@@ -348,7 +348,7 @@ test('the catalog never displays prices, retailer links, ratings or images it do
 
 test('About and Affiliate disclosure are published pages linked from the footer and from the disclosure points', () => {
   for (const route of ['/about/', '/affiliate-disclosure/']) {
-    for (const other of ['/', '/privacy/', '/terms/', '/app/']) assert.ok(htmlFor(other).includes(`href="${route}"`), `${other} should link ${route}`);
+    for (const other of ['/', '/privacy/', '/terms/', '/app/', '/disclaimer/']) assert.ok(htmlFor(other).includes(`href="${route}"`), `${other} should link ${route}`);
   }
   assert.match(htmlFor('/privacy/'), /href="\/affiliate-disclosure\/"/);
   assert.match(htmlFor('/terms/'), /href="\/affiliate-disclosure\/"/);
@@ -498,14 +498,14 @@ test('set-effective-date.mjs stamps only the marker, is idempotent and rejects i
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('policy-markdown.mjs exports the seven public documents and the exported files verify against the pages', () => {
+test('policy-markdown.mjs exports the eight public documents and the exported files verify against the pages', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'dp-md-'));
   try {
     const run = (...a) => spawnSync(process.execPath, [path.join(root, 'scripts/policy-markdown.mjs'), ...a], { encoding: 'utf8' });
     assert.equal(run('--write', dir).status, 0);
     const out = run('--check', dir);
     assert.equal(out.status, 0, out.stdout);
-    assert.equal((out.stdout.match(/^OK /gm) ?? []).length, 7);
+    assert.equal((out.stdout.match(/^OK /gm) ?? []).length, 8);
     const f = path.join(dir, 'TERMS-OF-USE.md');
     writeFileSync(f, readFileSync(f, 'utf8').replace('California', 'Nevada'));
     assert.equal(run('--check', dir).status, 1, 'a changed word is detected');
@@ -518,4 +518,17 @@ test('policy-markdown.mjs exports the seven public documents and the exported fi
     writeFileSync(g, parts.join('\n\n') + '\n\nA stale extra paragraph.\n');
     assert.equal(run('--check', dir).status, 1, 'a stale extra paragraph is detected');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('Disclaimer is the approved DermaPrivate public page: eleven sections, contents, footer and contextual links, sitemap, no draft text', () => {
+  const html = htmlFor('/disclaimer/'), body = text('/disclaimer/');
+  for (const h of ['General informational purpose', 'Not medical or dermatological advice', 'Product and ingredient information', 'Personalized ingredient assessments', 'Skincare routines and intelligent guidance', 'Progress tracking and photographs', 'Artificial intelligence', 'Retailers and affiliate shopping', 'Third-party services', 'Customer responsibility and applicable rights', 'Contact']) assert.ok(body.includes(h), `missing ${h}`);
+  assert.equal(canonical(html), 'https://www.dermaprivate.app/disclaimer/');
+  assert.match(html, /class="doc-toc"/);
+  assert.match(html, /datetime="2026-12-21"/);
+  assert.doesNotMatch(html, /draft-banner|status-note|unapproved|\[date of publication\]|Previous version|name="robots" content="noindex/);
+  assert.doesNotMatch(body, /AmanchiLabs corporate website|\$\d|free trial/i);
+  for (const other of ['/', '/privacy/', '/terms/', '/ai-data/', '/app/', '/support/']) assert.ok(htmlFor(other).includes('href="/disclaimer/"'), `${other} links the Disclaimer`);
+  for (const other of ['/terms/', '/ai-data/']) assert.match(htmlFor(other), /legal-related[^>]*>[\s\S]*href="\/disclaimer\/"/, `${other} contextual link`);
+  assert.ok(readFileSync(path.join(root, 'sitemap.xml'), 'utf8').includes('https://www.dermaprivate.app/disclaimer/'));
 });
