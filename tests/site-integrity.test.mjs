@@ -290,7 +290,7 @@ test('the privacy policy discloses catalog requests and browser storage made by 
   assert.match(body, /Supabase, which receives your IP address/);
   assert.match(body, /Searching by product or brand name and filtering by category or brand then happen in your browser, and the words and choices themselves are not sent/);
   assert.match(body, /asks for the photos of the products on the page by their identifiers/);
-  assert.match(body, /Searching by ingredient sends the ingredient words you type/);
+  assert.match(body, /Searching for an ingredient, or leaving one out, sends the ingredient words you type/);
   assert.match(body, /session storage/);
   assert.match(body, /sets no cookies/);
   assert.match(body, /Preferred retailers, product images and retailer links/);

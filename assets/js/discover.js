@@ -43,6 +43,7 @@ function fillFilters(products, s) {
 }
 
 async function render() {
+  if (controller) { controller.abort(); controller = null; } // any render supersedes a search still in flight, so a late answer can never overwrite newer results
   const s = state();
   const q = cleanTerm(s.q).toLowerCase();
   let list = index.products.filter((p) =>
@@ -52,7 +53,6 @@ async function render() {
   const ing = cleanTerm(s.ingredient);
   if (ing.length >= 2) {
     if (!ingredientMatch || ingredientMatch.term !== ing) {
-      if (controller) controller.abort();
       controller = new AbortController();
       setStatus(status, 'Searching ingredient lists…', 'loading');
       try { ingredientMatch = { term: ing, ...(await searchIngredient(ing, controller.signal)) }; }
@@ -67,7 +67,6 @@ async function render() {
   let excludeIncomplete = false;
   if (exc.length >= 2) {
     if (!excludeMatch || excludeMatch.term !== exc) {
-      if (controller) controller.abort();
       controller = new AbortController();
       setStatus(status, 'Checking ingredient lists…', 'loading');
       try { excludeMatch = { term: exc, ...(await searchIngredient(exc, controller.signal, { maxRows: 12000 })) }; }
