@@ -116,12 +116,18 @@ function readAnyCache() {
 }
 
 /** Formulation ids whose declared ingredients contain the term. Capped: the result says when it was cut off. */
-export async function searchIngredient(term, signal) {
+export async function searchIngredient(term, signal, { maxRows = 2000 } = {}) {
   const t = cleanTerm(term);
   if (t.length < 2) return { formulationIds: new Set(), truncated: false };
-  const cap = 2000;
-  const { rows } = await request('ingredients', `select=formulation_id&raw_label=ilike.*${enc(t)}*&limit=${cap}`, { signal });
-  return { formulationIds: new Set(rows.map((r) => r.formulation_id)), truncated: rows.length >= cap };
+  const ids = new Set(); const page = Math.min(1000, maxRows); let fetched = 0; let truncated = false;
+  for (let off = 0; ; off += page) {
+    const { rows } = await request('ingredients', `select=formulation_id&raw_label=ilike.*${enc(t)}*&order=formulation_id.asc,ordinal.asc&limit=${page}&offset=${off}`, { signal });
+    for (const r of rows) ids.add(r.formulation_id);
+    fetched += rows.length;
+    if (rows.length < page) break;
+    if (fetched >= maxRows) { truncated = true; break; }
+  }
+  return { formulationIds: ids, truncated };
 }
 
 export async function getProducts(ids, signal) {

@@ -147,7 +147,7 @@ export function renderProduct(c, d, p) {
 function listing(c, { route, title, desc, h1, lede, items, trail, robots, extra }) {
   const main = `    <section class="catalog-hero"><div class="container">${crumbs(trail)}<h1>${esc(h1)}</h1><p class="catalog-lede">${lede}</p>${extra || ''}</div></section>
     <section class="container catalog-body" aria-label="Products"><ul class="product-grid">${items.map(card).join('')}</ul>
-      <p class="fine-print">Ingredient lists are shown as published and may differ from the package you buy. Retailer links and prices are not shown yet. Cosmetic information, not a diagnosis or treatment.</p></section>`;
+      <p class="fine-print">Ingredient lists are shown as published and may differ from the package you buy. Retailer links on product pages are affiliate links, and a price is shown only when it is current. Cosmetic information, not a diagnosis or treatment.</p></section>`;
   return { route, html: page(c, { route, title, desc, robots, main, ld: [crumbLd(trail)], scripts: '  <script type="module" src="/assets/js/static-media.js"></script>\n' }) };
 }
 

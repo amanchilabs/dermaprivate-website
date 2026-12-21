@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pages = [
   '/',
+  '/app/',
   '/privacy/',
   '/terms/',
   '/ai-setup/',
@@ -77,17 +78,30 @@ test('shared header stays pinned while scrolling and anchor targets clear it', (
   assert.match(css, /scroll-padding-top:\s*calc\(var\(--header-height\)/i);
 });
 
-test('header navigation groups every requested link under Product, Privacy & access, and Support', () => {
+test('header navigation: Discover, App, How it works, Privacy and Support on every page; AI guidance lives under the App page', () => {
   for (const route of pages) {
     const html = htmlFor(route);
     const nav = html.match(/<nav\s+id=["']site-nav["'][\s\S]*?<\/nav>/i)?.[0] ?? '';
-    for (const group of ['Product', 'Privacy &amp; access', 'Support']) {
-      assert.match(nav, new RegExp(`<summary[^>]*>\\s*${group}\\s*<`, 'i'), `${route} missing ${group} group`);
-    }
-    for (const href of ['/#how-it-works', '/#features', '/#faq', '/privacy/', '/ai-data/', '/ai-setup/', '/accessibility/', '/terms/', 'mailto:support@amanchilabs.com', 'mailto:support@amanchilabs.com?subject=Accessibility%20feedback']) {
-      assert.ok(nav.includes(`href="${href}"`), `${route} navigation missing ${href}`);
-    }
+    for (const href of ['/discover/', '/app/', '/#how-it-works']) assert.match(nav, new RegExp(`<a class="nav-link" href="${href.replace(/[/#]/g, '\\$&')}">`), `${route} navigation missing ${href}`);
+    for (const group of ['Privacy', 'Support']) assert.match(nav, new RegExp(`<summary[^>]*>\\s*${group}\\s*<`, 'i'), `${route} missing ${group} group`);
+    for (const href of ['/privacy/', '/terms/', '/accessibility/', 'mailto:support@amanchilabs.com', 'mailto:support@amanchilabs.com?subject=Accessibility%20feedback']) assert.ok(nav.includes(`href="${href}"`), `${route} navigation missing ${href}`);
   }
+  const app = htmlFor('/app/');
+  for (const href of ['/ai-setup/', '/ai-data/']) assert.ok(app.includes(`href="${href}"`), `app page must link ${href}`);
+});
+
+test('app page: honest status, three screenshots, capability table with states, no store links, no price or promotion', () => {
+  const html = htmlFor('/app/'); const body = text('/app/');
+  assert.match(body, /Currently in testing/); assert.match(body, /not yet available to download/);
+  assert.match(body, /AI assistance is an optional feature of the DermaPrivate app\. It is not an AI service provided through this website/);
+  assert.match(body, /Never enter an API key on this website/);
+  assert.ok((html.match(/class="app-shot"/g) ?? []).length >= 3, 'at least three screenshots');
+  assert.doesNotMatch(html, /apps\.apple\.com|play\.google\.com|itunes\.apple/i, 'no fabricated store links');
+  assert.doesNotMatch(body, /\$\d|free trial|first year|per month|subscription|one-time/i, 'no price, trial or subscription claim');
+  const rows = html.match(/<tr><th scope="row">/g) ?? []; assert.equal(rows.length, 15);
+  for (const cap of ['Scan ingredient labels', 'Progress photographs', 'Personal skincare insights', 'Optional AI assistance', 'Encrypted personal-data backup']) assert.ok(body.includes(cap), cap);
+  assert.match(html.match(/<tr><th scope="row">Personal skincare insights[\s\S]*?<\/tr>/)[0], /In development/);
+  for (const img of html.match(/\/assets\/screenshots\/[\w.-]+/g)) assert.ok(existsSync(path.join(root, img.slice(1))), `${img} exists`);
 });
 
 test('support contacts use the Amanchi Labs address on every page', () => {
@@ -276,7 +290,7 @@ test('the privacy policy discloses catalog requests and browser storage made by 
   assert.match(body, /Supabase, which receives your IP address/);
   assert.match(body, /Searching by product or brand name and filtering by category or brand then happen in your browser, and the words and choices themselves are not sent/);
   assert.match(body, /asks for the photos of the products on the page by their identifiers/);
-  assert.match(body, /Searching by ingredient sends the ingredient words you type/);
+  assert.match(body, /Searching for an ingredient, or leaving one out, sends the ingredient words you type/);
   assert.match(body, /session storage/);
   assert.match(body, /sets no cookies/);
   assert.match(body, /Preferred retailers, product images and retailer links/);
