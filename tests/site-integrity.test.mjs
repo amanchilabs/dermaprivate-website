@@ -510,5 +510,13 @@ test('policy-markdown.mjs exports the seven public documents and the exported fi
     const f = path.join(dir, 'TERMS-OF-USE.md');
     writeFileSync(f, readFileSync(f, 'utf8').replace('California', 'Nevada'));
     assert.equal(run('--check', dir).status, 1, 'a changed word is detected');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('Nevada', 'California'));
+    assert.equal(run('--check', dir).status, 0);
+    const g = path.join(dir, 'CONTENT-RIGHTS.md');
+    const parts = readFileSync(g, 'utf8').trimEnd().split('\n\n');
+    writeFileSync(g, parts.slice(0, -1).join('\n\n') + '\n');
+    assert.equal(run('--check', dir).status, 1, 'a dropped final paragraph is detected');
+    writeFileSync(g, parts.join('\n\n') + '\n\nA stale extra paragraph.\n');
+    assert.equal(run('--check', dir).status, 1, 'a stale extra paragraph is detected');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

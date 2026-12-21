@@ -15,7 +15,7 @@ const root = args.includes('--root') ? path.resolve(args[args.indexOf('--root') 
 if (!mode || !dir) { console.error('usage: policy-markdown.mjs --write|--check DIR [--root SITE_ROOT]'); process.exit(2); }
 
 export const DOCS = [['privacy', 'PRIVACY-POLICY'], ['terms', 'TERMS-OF-USE'], ['ai-data', 'AI-AND-DATA-USE'], ['accessibility', 'ACCESSIBILITY'], ['affiliate-disclosure', 'AFFILIATE-DISCLOSURE'], ['about', 'ABOUT'], ['content-rights', 'CONTENT-RIGHTS']];
-const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+const decode = (s) => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 const abs = (u) => (u.startsWith('/') ? `https://www.dermaprivate.app${u}` : u);
 const inline = (h) => decode(h.replace(/<strong>(.*?)<\/strong>/g, '**$1**').replace(/<time[^>]*>(.*?)<\/time>/g, '$1').replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g, (_, u, t) => `[${t}](${abs(decode(u))})`).replace(/<[^>]+>/g, ''));
 
@@ -36,6 +36,8 @@ function toMarkdown(slug) {
 }
 const words = (t) => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\]\([^)]*\)/g, '').replace(/[[\]*#]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ');
 
+const stripHead = (t) => { const blocks = t.replace(/^<!--[\s\S]*?-->\s*/, '').split('\n\n'); blocks.shift(); if (/^\*\*[\s\S]*\*\*$/.test(blocks[0] ?? '')) blocks.shift(); return blocks.join('\n\n'); };
+
 let bad = 0;
 if (mode === 'write') mkdirSync(dir, { recursive: true });
 for (const [slug, name] of DOCS) {
@@ -44,10 +46,10 @@ for (const [slug, name] of DOCS) {
   const file = path.join(dir, `${name}.md`);
   let have; try { have = readFileSync(file, 'utf8'); } catch { console.log(`MISSING ${name}.md`); bad++; continue; }
   const a = words(md).join(' '), b = words(have).join(' ');
-  // The Markdown may add its own title/lead/effective-date lines; require the page's words to appear contiguously and nothing else of substance.
-  const body = words(md.split('\n\n').slice(3).join('\n\n')).join(' ');
-  const rest = b.split(body);
-  const ok = b.includes(body) && rest.join(' ').split(' ').filter(Boolean).length <= 40;
+  // Everything after the title and the one bold lead line must be exactly the page's words: a dropped or stale paragraph on either side fails.
+  const body = words(stripHead(md)).join(' ');
+  const have2 = words(stripHead(have)).join(' ');
+  const ok = body === have2;
   console.log(`${ok ? 'OK     ' : 'DIFFERS'} ${name}.md (${a.split(' ').length} page words)`); if (!ok) bad++;
 }
 process.exit(bad ? 1 : 0);
