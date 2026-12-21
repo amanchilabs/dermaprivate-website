@@ -3,7 +3,7 @@
 export const CATALOG_URL = 'https://mhgmapmxxsmcthoctvuf.supabase.co';
 export const CATALOG_KEY = 'sb_publishable_PWKuflL8oF4UlfbHyHDxWw_cUBP1ZGS';
 export const CATALOG_MARKET = 'US';
-export const COMMERCIAL_ENABLED = true;
+export const COMMERCIAL_ENABLED = false;
 // Which published offer contract the website reads. 'offers' is the accepted production contract today (price and destination share one 26 h window).
 // 'price-independent' reads product_destinations / category_destination_counts (price may be stale or missing while the destination is still valid).
 // Switch only after the catalog owner has accepted, migrated and published those views and the live readback is verified. Never auto-detected.

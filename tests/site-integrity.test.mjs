@@ -280,12 +280,11 @@ test('the privacy policy discloses catalog requests and browser storage made by 
   assert.match(body, /session storage/);
   assert.match(body, /sets no cookies/);
   assert.match(body, /Preferred retailers, product images and retailer links/);
-  assert.match(body, /asks Supabase for the current retailer offers/);
+  assert.match(body, /does not currently show retailer prices or links/);
   assert.doesNotMatch(body, /does not yet show prices or retailer links/);
   assert.match(body, /local storage on this device/);
   assert.match(body, /never sent to us or to anyone else/);
   assert.match(body, /affiliate link/);
-  assert.match(body, /shown only while it is current/);
 });
 
 test('the catalog never displays prices, retailer links, ratings or images it does not have', () => {
@@ -323,7 +322,7 @@ test('generated static pages are current with the checked-in manifest', () => {
 import { pathToFileURL } from 'node:url';
 test('commercial surfaces are gated off and fail closed', async () => {
   const cfg = readFileSync(path.join(root, 'assets', 'js', 'catalog-config.js'), 'utf8');
-  assert.match(cfg, /COMMERCIAL_ENABLED\s*=\s*true/, 'commercial surfaces are on for the production-backed candidate; every surface still fails closed on stale or unapproved data');
+  assert.match(cfg, /COMMERCIAL_ENABLED\s*=\s*false/, 'discovery-only fallback: every shopping surface is off');
   assert.match(cfg, /PREVIEW_ALLOW_HTTP\s*=\s*false/);
   const src = readFileSync(path.join(root, 'assets', 'js', 'commercial.js'), 'utf8');
   assert.match(src, /if \(!commercialEnabled\(\)\) return/);
