@@ -1,7 +1,7 @@
 import { getProducts, getDeclaration, getPublication, loadStaticIds, isUuid, categoryLabel } from './catalog.js';
 import { displayName, productPath } from './slug.js';
 import { hydrateWhereToBuy } from './where-to-buy.js';
-import { h, setStatus, errorMessage, publicationNote, compareStore, MAX_COMPARE, compareGuidance, productMedia, hydrateImages } from './ui.js';
+import { h, setStatus, errorMessage, publicationNote, compareStore, MAX_COMPARE, compareGuidance, productMedia, hydrateImages, appNote } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const status = $('status'), body = $('product');
@@ -58,6 +58,7 @@ async function start() {
       h('section', { class: 'detail-block', 'aria-labelledby': 'buy-h', id: 'where-to-buy' },
         h('h2', { id: 'buy-h' }, 'Where to buy'),
         h('div', { 'data-wtb-body': true }, h('p', {}, 'Retailer offers are not available yet. We show prices and retailer links only when they are current and approved, and we do not show them otherwise.'))),
+      appNote('product'),
       h('p', { class: 'fine-print' }, publicationNote(publication, false), ' Cosmetic information, not a diagnosis or treatment. Always check the label on the package you buy.'));
     setStatus(status, '');
     hydrateImages(body, [p], { eager: true });

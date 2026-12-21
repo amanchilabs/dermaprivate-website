@@ -1,5 +1,7 @@
-import { getProducts, getDeclaration, isUuid, categoryLabel } from './catalog.js';
-import { h, setStatus, errorMessage, productUrl, compareStore, MAX_COMPARE, productMedia, hydrateImages } from './ui.js';
+import { getProducts, getDeclaration, getPublication, isUuid, categoryLabel } from './catalog.js';
+import { h, setStatus, errorMessage, productUrl, compareStore, MAX_COMPARE, productMedia, hydrateImages, appNote } from './ui.js';
+import { hydrateCompareBuy, DISCLOSURE } from './where-to-buy.js';
+import { commercialEnabled } from './commercial.js';
 
 const $ = (id) => document.getElementById(id);
 const status = $('status'), out = $('compare');
@@ -27,11 +29,15 @@ async function start() {
           h('h2', { id: `c${i}` }, h('a', { href: productUrl(p.product_id) }, p.name)),
           h('p', { class: 'product-meta' }, categoryLabel(p.category), decls[i].sizes.length ? ` · ${decls[i].sizes.map((s) => `${s.size_value} ${s.size_unit}`).join(', ')}` : ''),
           h('p', { class: 'fine-print' }, `${decls[i].ingredients.length} ingredients as declared`),
+          commercialEnabled() ? h('div', { class: 'compare-buy', 'data-buy': p.product_id }) : null,
           decls[i].ingredients.length
             ? h('ol', { class: 'ingredient-list' }, decls[i].ingredients.map((g) => inAll.has(norm(g.raw_label)) ? h('li', {}, h('mark', {}, g.raw_label)) : h('li', {}, g.raw_label)))
             : h('p', {}, 'No published ingredient list.')))),
+      commercialEnabled() ? h('p', { class: 'fine-print', 'data-buy-note': true, hidden: true }, DISCLOSURE, ' Any price shown can change at the retailer. ', h('a', { href: '/affiliate-disclosure/' }, 'Affiliate disclosure')) : null,
+      appNote('compare'),
       h('p', { class: 'fine-print' }, 'Cosmetic information, not a diagnosis or treatment. No scores or claims are made about these products.'));
     hydrateImages(out, products);
+    if (commercialEnabled()) getPublication().then((pub) => Promise.all(products.map((p) => hydrateCompareBuy(out.querySelector(`[data-buy="${p.product_id}"]`), p, pub.publication_id)))).then(() => { if (out.querySelector('.compare-buy a.button')) out.querySelector('[data-buy-note]').hidden = false; }).catch(() => {});
     setStatus(status, `Comparing ${products.length} products`, 'ok');
     document.getElementById('compare-clear').hidden = false;
     document.getElementById('compare-clear').addEventListener('click', () => { store.clear(); location.href = '/discover/'; });

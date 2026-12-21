@@ -119,3 +119,15 @@ async function fill(boxes, byId, eager) {
     box.prepend(img); box.classList.add('has-photo');
   }
 }
+
+/** Task-specific pointers to the mobile app. One quiet note per page, never a banner or popup; the app is described as in testing. */
+export const APP_NOTES = {
+  discover: { title: 'Remember your preferences in the app', body: 'The DermaPrivate app, currently in testing, is designed to remember the ingredients you avoid and check products against them as you browse.', links: [['What the app does', '/app/#work-title']] },
+  product: { title: 'Keep it in your routine', body: 'In the DermaPrivate app, currently in testing, you can add products to your own skincare routine and goals, kept on your device.', links: [['What the app does', '/app/#work-title']] },
+  compare: { title: 'Compare against your own preferences', body: 'The DermaPrivate app, currently in testing, adds a personal ingredient check to each product (“Your fit”) and optional AI explanations using your own provider key. AI is not part of this website, and any provider charges are separate from a DermaPrivate purchase.', links: [['Website and app compared', '/app/#cmp-title'], ['About optional AI', '/app/#ai-title']] },
+};
+export function appNote(kind) {
+  const n = APP_NOTES[kind];
+  return h('aside', { class: 'app-note', 'aria-label': 'About the DermaPrivate app' }, h('p', {}, h('strong', {}, n.title), ' ', n.body), h('p', { class: 'app-note-links' }, n.links.flatMap(([t, href], i) => [i ? ' · ' : '', h('a', { class: 'text-link', href }, t, ' →')])));
+}
+export function mountAppNotes(root = document) { for (const el of root.querySelectorAll('[data-app-note]')) el.replaceWith(appNote(el.dataset.appNote)); }

@@ -445,3 +445,13 @@ html, body { overflow-x: clip; }
 .legal-content h2[id] { scroll-margin-top: 90px; }
 .legal-related { color: var(--muted); }
 @media (max-width: 640px) { .doc-toc ul { columns: 1; } }
+
+/* Contextual app notes and compare shopping call to action */
+.app-note { margin: 26px 0 8px; padding: 16px 20px; border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 12px; background: #fff; }
+.app-note p { margin: 0; color: #526359; font-size: .95rem; }
+.app-note .app-note-links { margin-top: 8px; }
+.compare-buy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 10px 0 14px; }
+.compare-buy .button { max-width: 100%; white-space: normal; text-align: center; }
+
+/* iOS Safari zooms the page when a focused control is under 16px */
+.field input, .field select { font-size: 16px; }

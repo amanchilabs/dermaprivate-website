@@ -1,6 +1,7 @@
 import { loadIndex, loadStaticIds, searchIngredient, cleanTerm, categoryLabel } from './catalog.js';
-import { h, productCard, compareStore, setStatus, publicationNote, errorMessage, hydrateImages } from './ui.js';
+import { h, productCard, compareStore, setStatus, publicationNote, errorMessage, hydrateImages, mountAppNotes } from './ui.js';
 
+mountAppNotes();
 const PAGE = 24;
 const $ = (id) => document.getElementById(id);
 const status = $('status'), results = $('results'), pager = $('pager'), note = $('publication-note'), tray = $('compare-tray');
