@@ -400,3 +400,38 @@ html, body { overflow-x: clip; }
 @media (max-width: 640px) { .retailer-card, .offer-row { grid-template-columns: auto 1fr; } .retailer-actions, .offer-row .button, .offer-price { grid-column: 1 / -1; justify-content: stretch; } .retailer-actions .button, .offer-row .button { flex: 1; } }
 
 .compare-col .product-media { max-width: 220px; width: 100%; }
+
+/* Dual entry cards (home) and the App page */
+.entry-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 26px 0 22px; }
+.entry-card { padding: 22px 24px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--paper); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.entry-card p { margin: 0; color: var(--muted); }
+.entry-card .eyebrow { color: var(--green); }
+.entry-title { margin: 0; font-family: var(--serif); font-size: 1.25rem; color: var(--ink); }
+.entry-card .button { margin-top: 6px; }
+.entry-card-app { background: var(--green-soft); }
+.app-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 30px 0 0; padding: 0; list-style: none; align-items: start; }
+.app-shot { margin: 0; text-align: center; }
+.app-shot img { width: 100%; max-width: 280px; height: auto; border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(18, 62, 46, .10); }
+.app-shot figcaption { margin-top: 12px; color: var(--muted); font-size: .92rem; }
+.app-shot figcaption strong { display: block; color: var(--ink); }
+.capability-wrap { position: relative; overflow-x: auto; margin-top: 22px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--paper); }
+.capability-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+.capability-table th, .capability-table td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--line); font-size: .95rem; vertical-align: top; }
+.capability-table thead th { background: var(--green-soft); color: var(--green); font-size: .88rem; }
+.capability-table tbody tr:last-child th, .capability-table tbody tr:last-child td { border-bottom: 0; }
+.capability-table .yes { color: var(--green); font-weight: 700; }
+.capability-table .no { color: var(--muted); }
+.capability-table .state { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; font-weight: 500; }
+.app-status { padding: 16px 20px; border: 1px solid #d9dfd1; border-radius: 12px; background: #faf9f2; color: #3d4f44; }
+.app-status strong { color: var(--green); }
+.app-workflows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 28px 0 0; padding: 0; list-style: none; }
+.app-workflows li { padding: 20px 22px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--paper); }
+.app-workflows h3 { margin: 0 0 6px; font-family: var(--serif); font-size: 1.1rem; }
+.app-workflows p { margin: 0; color: var(--muted); }
+.state-tag { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: var(--green-soft); color: var(--green); font: 600 .72rem/1.5 var(--mono); letter-spacing: .02em; vertical-align: middle; }
+@media (max-width: 760px) {
+  .entry-cards, .app-workflows { grid-template-columns: 1fr; }
+  .app-shots { grid-template-columns: 1fr; gap: 28px; }
+  .app-shot img { max-width: 240px; }
+}
+
