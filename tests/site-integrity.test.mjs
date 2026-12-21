@@ -51,11 +51,11 @@ test('support page is reachable, identifies the confirmed contact, and links to 
   assert.match(htmlFor('/privacy/'), /href="\/support\/"/);
 });
 
-test('accessibility page is candid and does not claim untested feature support', () => {
+test('accessibility statement is a professional commitment that makes no untested conformance or screen-reader claims', () => {
   const html = htmlFor('/accessibility/');
-  assert.match(html, /evaluation.*pending|not yet evaluated|review.*pending/i);
   assert.match(html, /accessibility feedback/i);
-  assert.doesNotMatch(html, /supports VoiceOver|supports Dynamic Type|fully accessible/i);
+  assert.match(html, /some barriers may remain/i);
+  assert.doesNotMatch(html, /supports VoiceOver|supports Dynamic Type|fully accessible|fully conform|conforms to WCAG|evaluation pending|Draft for owner approval/i);
 });
 
 test('all pages share accessible site navigation and a footer with key links', () => {
@@ -160,7 +160,8 @@ test('robots and sitemap use the preferred host and include every information pa
   const robots = readFileSync(path.join(root, 'robots.txt'), 'utf8');
   const sitemap = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
   assert.match(robots, /Sitemap:\s*https:\/\/www\.dermaprivate\.app\/sitemap\.xml/);
-  for (const route of pages) assert.ok(sitemap.includes(`<loc>https://www.dermaprivate.app${route}</loc>`), `sitemap missing ${route}`);
+  for (const route of pages.filter((r) => r !== '/beta-privacy/')) assert.ok(sitemap.includes(`<loc>https://www.dermaprivate.app${route}</loc>`), `sitemap missing ${route}`);
+  assert.ok(!sitemap.includes('/beta-privacy/'), 'tester notice is not in the sitemap');
   assert.ok(sitemap.includes('<loc>https://www.dermaprivate.app/support/</loc>'), 'sitemap missing /support/');
   assert.doesNotMatch(sitemap, /onrender\.com|https:\/\/dermaprivate\.app\//);
 });
@@ -197,29 +198,58 @@ test('homepage states beta status, limitations and affiliate links', () => {
 
 test('terms cover the required subjects and preserve consumer rights', () => {
   const body = text('/terms/');
-  for (const subject of ['Who provides DermaPrivate', 'Who may use it', 'Not medical advice', 'Your responsibilities', 'Free features', 'DermaPrivate Pro', 'refunds', 'your own AI key', 'affiliate', 'shipping', 'backups and recovery', 'Intellectual property', 'Availability', 'Limitation of liability', 'Governing law', 'Changes to these terms', 'Contact']) {
+  for (const subject of ['About DermaPrivate', 'Eligibility', 'Not medical advice', 'Website shopping and affiliate relationships', 'Prices, availability and shipping', 'Subscriptions and promotional offers', 'Existing purchases and restoration', 'Optional AI assistance', 'Backup and recovery', 'Acceptable use', 'Intellectual property', 'Service availability', 'Limitation of liability', 'Governing law', 'Changes to these terms', 'Contact']) {
     assert.ok(body.toLowerCase().includes(subject.toLowerCase()), `terms missing ${subject}`);
   }
-  assert.match(body, /price, billing period, renewal terms and any promotional offer are set by the App Store or Google Play/);
-  assert.match(body, /bought DermaPrivate Pro as a one-time purchase in DermaPrivate 1\.x.*remains valid/);
-  assert.doesNotMatch(body, /\$\d+\.\d\d|30-day|14-day|free trial|first year free/i, 'no unapproved price, trial or promotion claim');
-  assert.match(body, /European Economic Area and the United Kingdom/);
+  assert.match(body, /purchase screen shows the available price, billing period, promotional terms and renewal conditions/);
+  assert.match(body, /previously acquired a valid one-time purchase keep the rights associated with that purchase/);
+  assert.doesNotMatch(body, /\$\d+\.\d\d|30-day|14-day|free trial|first year free/i, 'no price, trial or promotion claim');
   assert.match(body, /State of California/);
+  assert.match(body, /mandatory consumer protection/i);
+  assert.match(body, /cannot lawfully be excluded/);
 });
 
-test('limited-beta privacy policy names what leaves the device and promises no unavailable feature', () => {
+test('privacy policy covers website and app, names what leaves the device, and has no beta or draft presentation', () => {
   const body = text('/privacy/');
-  for (const recipient of [/Supabase/, /affiliate network/i, /retailer/i, /email provider/i]) assert.match(body, recipient);
-  assert.match(body, /This beta has no purchases and no AI features/);
-  assert.doesNotMatch(body, /nothing leaves your device|Groq|AmanchiEntitlements|Open Beauty Facts|\[Retention period|to be confirmed/i);
+  for (const recipient of [/Supabase/, /affiliate network/i, /retailer/i, /Groq/, /OpenAI/, /Anthropic/, /Gemini/, /Apple/, /Google/, /leave an ingredient out|leave out|leaving one out/i]) assert.match(body, recipient);
+  assert.doesNotMatch(body, /limited beta|This beta has no|Draft for owner approval|Not in effect|nothing leaves your device|AmanchiEntitlements|\[Retention period|to be confirmed/i);
+  assert.match(body, /does not provide a personal skincare account/i);
+  assert.match(body, /sets no cookies/i);
+  assert.match(body, /AmanchiLabs LLC/);
+  assert.match(body, /Previous version/);
 });
 
-test('beta notice says purchases and AI are unavailable and discloses store feedback data', () => {
-  const body = text('/beta-privacy/');
-  assert.match(body, /No purchases\./);
-  assert.match(body, /No AI analysis\./);
-  assert.match(body, /TestFlight/);
-  assert.match(body, /crash reports/);
+test('the six approved policy documents read as final public pages: no banners, markers or internal status, one contents navigation on long documents', () => {
+  for (const route of ['/privacy/', '/terms/', '/ai-data/', '/accessibility/', '/affiliate-disclosure/', '/about/']) {
+    const html = htmlFor(route);
+    assert.doesNotMatch(html, /draft-banner|<!-- unapproved|status-note|Draft for owner approval|Not in effect|evaluation pending|limited beta|Version 2\.0/i, `${route} still reads like a draft`);
+    assert.doesNotMatch(html, /name="robots" content="noindex/, `${route} must be indexable`);
+    assert.match(html, /AmanchiLabs LLC/, `${route} names the company`);
+    assert.match(html, /support@amanchilabs\.com/);
+  }
+  for (const route of ['/privacy/', '/terms/', '/ai-data/']) assert.match(htmlFor(route), /class="doc-toc"/, `${route} has a contents navigation`);
+  const sm = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+  for (const route of ['/about/', '/affiliate-disclosure/']) assert.ok(sm.includes(`https://www.dermaprivate.app${route}`), `${route} is in the sitemap`);
+});
+
+test('policies are consistent: provider list, AI-key rule, subscription wording and company name agree', () => {
+  const ai = text('/ai-data/'), priv = text('/privacy/'), terms = text('/terms/'), setup = text('/ai-setup/');
+  for (const body of [ai, priv, terms, setup]) for (const p of [/Groq/, /OpenAI/, /Anthropic/, /Gemini/]) assert.match(body, p);
+  for (const body of [ai, setup]) assert.match(body, /Never enter an? (AI )?API key on (this|the DermaPrivate) website/i);
+  for (const body of [priv, terms]) assert.doesNotMatch(body, /\$\d|per month|first year|free trial|14-day|30-day/i, 'legal pages stay stable across pricing and promotions');
+  assert.match(terms, /Apple App Store or Google Play/);
+  assert.match(terms, /one-time purchase/);
+  assert.match(ai, /do not send progress photographs/i);
+  assert.match(ai, /never included/i);
+});
+
+test('tester notice stays available at its route, is not linked from public navigation, and is noindex', () => {
+  const html = htmlFor('/beta-privacy/');
+  assert.match(html, /name="robots" content="noindex, nofollow"/);
+  assert.match(html, /TestFlight/);
+  assert.match(html, /crash/);
+  assert.doesNotMatch(html, /Draft for owner approval|No purchases\./);
+  for (const other of [...pages, '/support/', '/about/', '/affiliate-disclosure/']) assert.ok(!htmlFor(other).includes('href="/beta-privacy/"'), `${other} links the tester notice`);
 });
 
 test('replaced legal pages are preserved as dated, unindexed archives', () => {
@@ -285,7 +315,7 @@ test('the catalog client is read-only, anonymous and sends no visitor identifier
 
 test('the privacy policy discloses catalog requests and browser storage made by the website', () => {
   const body = text('/privacy/');
-  assert.match(body, /Browsing the catalog on the website/);
+  assert.match(body, /Browsing the catalog/);
   assert.match(body, /read our product catalog directly from your browser/);
   assert.match(body, /Supabase, which receives your IP address/);
   assert.match(body, /Searching by product or brand name and filtering by category or brand then happen in your browser, and the words and choices themselves are not sent/);
@@ -293,7 +323,7 @@ test('the privacy policy discloses catalog requests and browser storage made by 
   assert.match(body, /Searching for an ingredient, or leaving one out, sends the ingredient words you type/);
   assert.match(body, /session storage/);
   assert.match(body, /sets no cookies/);
-  assert.match(body, /Preferred retailers, product images and retailer links/);
+  assert.match(body, /Product images, prices and retailer links/);
   assert.match(body, /asks Supabase for the current retailer offers/);
   assert.doesNotMatch(body, /does not yet show prices or retailer links/);
   assert.match(body, /local storage on this device/);
@@ -311,14 +341,19 @@ test('the catalog never displays prices, retailer links, ratings or images it do
   }
 });
 
-test('unpublished drafts (About, Affiliate disclosure) are noindex, unlinked, out of the sitemap, and blocked by the release gate', () => {
-  const sm = readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+test('About and Affiliate disclosure are published pages linked from the footer and from the disclosure points', () => {
   for (const route of ['/about/', '/affiliate-disclosure/']) {
-    const html = htmlFor(route);
-    assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
-    assert.match(html, /draft-banner/);
-    assert.ok(!sm.includes(`https://www.dermaprivate.app${route}`));
-    for (const other of [...pages, '/support/']) assert.ok(!htmlFor(other).includes(`href="${route}"`), `${other} links an unapproved draft`);
+    for (const other of ['/', '/privacy/', '/terms/', '/app/']) assert.ok(htmlFor(other).includes(`href="${route}"`), `${other} should link ${route}`);
+  }
+  assert.match(htmlFor('/privacy/'), /href="\/affiliate-disclosure\/"/);
+  assert.match(htmlFor('/terms/'), /href="\/affiliate-disclosure\/"/);
+});
+
+test('the effective-date script stamps only the publication marker and every public policy carries that marker until stamped', () => {
+  const script = readFileSync(path.join(root, 'scripts/set-effective-date.mjs'), 'utf8');
+  assert.match(script, /\[date of publication\]/);
+  for (const route of ['/privacy/', '/terms/', '/ai-data/', '/accessibility/', '/affiliate-disclosure/', '/about/', '/ai-setup/', '/content-rights/']) {
+    assert.match(htmlFor(route), /class="effective-date"/, `${route} has an effective-date marker`);
   }
 });
 
