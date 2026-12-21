@@ -271,11 +271,14 @@ test('release gate: no draft banner or placeholder', { skip: process.env.RELEASE
   for (const file of files) assert.doesNotMatch(readFileSync(file, 'utf8'), /draft-banner|\[date of publication\]|\[Retention period|to be confirmed|<!-- unapproved:/i, file);
 });
 
-test('Content Rights keeps the historical ODbL attribution without presenting the source as current', () => {
-  const body = text('/content-rights/');
-  assert.match(body, /Historical data source/);
-  assert.match(body, /DermaPrivate 2\.0 does not use Open Beauty Facts/);
-  assert.ok(htmlFor('/content-rights/').includes('https://opendatacommons.org/licenses/odbl/1-0/'));
+test('Content Rights is the approved public statement: nine sections, contents, no draft or internal text, linked from footer and Terms', () => {
+  const html = htmlFor('/content-rights/'), body = text('/content-rights/');
+  for (const h of ['DermaPrivate content', 'Product names, brands and trademarks', 'Product photographs and imagery', 'Product and ingredient information', 'Affiliate and retailer content', 'Original assessments and AI-generated information', 'Your personal content', 'Third-party content concerns', 'Contact']) assert.ok(body.includes(h), `missing ${h}`);
+  assert.match(html, /class="doc-toc"/);
+  assert.match(body, /AmanchiLabs LLC/);
+  assert.doesNotMatch(html, /draft-banner|status-note|Open Beauty Facts|extraction|unapproved|\[date of publication\]|Previous version/);
+  assert.match(html, /datetime="2026-12-21"/);
+  for (const other of ['/', '/terms/', '/affiliate-disclosure/']) assert.ok(htmlFor(other).includes('href="/content-rights/"'), `${other} links Content Rights`);
 });
 
 test('catalog pages exist, read only the catalog, and keep their shells consistent', () => {
@@ -492,5 +495,27 @@ test('set-effective-date.mjs stamps only the marker, is idempotent and rejects i
     assert.equal(readFileSync(path.join(dir, 'privacy/index.html'), 'utf8'), '<p>Effective date: <time class="effective-date" datetime="2026-12-21">December 21, 2026</time> keep [other]</p>');
     assert.equal(readFileSync(path.join(dir, 'privacy/archive/2026-11-04/index.html'), 'utf8'), '<p>replaced on December 21, 2026.</p>');
     assert.match(run('2026-12-22').stdout, /0 page/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('policy-markdown.mjs exports the seven public documents and the exported files verify against the pages', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dp-md-'));
+  try {
+    const run = (...a) => spawnSync(process.execPath, [path.join(root, 'scripts/policy-markdown.mjs'), ...a], { encoding: 'utf8' });
+    assert.equal(run('--write', dir).status, 0);
+    const out = run('--check', dir);
+    assert.equal(out.status, 0, out.stdout);
+    assert.equal((out.stdout.match(/^OK /gm) ?? []).length, 7);
+    const f = path.join(dir, 'TERMS-OF-USE.md');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('California', 'Nevada'));
+    assert.equal(run('--check', dir).status, 1, 'a changed word is detected');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('Nevada', 'California'));
+    assert.equal(run('--check', dir).status, 0);
+    const g = path.join(dir, 'CONTENT-RIGHTS.md');
+    const parts = readFileSync(g, 'utf8').trimEnd().split('\n\n');
+    writeFileSync(g, parts.slice(0, -1).join('\n\n') + '\n');
+    assert.equal(run('--check', dir).status, 1, 'a dropped final paragraph is detected');
+    writeFileSync(g, parts.join('\n\n') + '\n\nA stale extra paragraph.\n');
+    assert.equal(run('--check', dir).status, 1, 'a stale extra paragraph is detected');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
