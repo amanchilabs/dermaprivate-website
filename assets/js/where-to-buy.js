@@ -23,11 +23,13 @@ export async function hydrateWhereToBuy(section, productId, publicationId, categ
   const rows = list.map((o) => {
     const priced = o.price != null;
     const a = h('a', { class: 'button', href: o.url, target: '_blank', rel: 'sponsored nofollow noopener noreferrer', 'aria-label': `Shop at ${o.retailer}${priced ? ` for ${money(o.sale ?? o.price)}` : ''} (affiliate link, opens in a new tab)` }, priced ? 'View at retailer' : `Shop at ${o.retailer}`);
-    a.addEventListener('click', (e) => { if (!isFresh(o.observed) || !notExpired(o.expires)) { e.preventDefault(); a.replaceWith(h('span', { class: 'fine-print' }, 'This price just went out of date.')); } });
-    return h('li', { class: 'offer-row' },
+    const row = h('li', { class: 'offer-row' },
       h('span', { class: 'retailer-mark', 'aria-hidden': 'true' }, o.retailer.trim().charAt(0).toUpperCase()),
       h('span', { class: 'offer-main' }, h('strong', {}, o.retailer), h('span', { class: 'product-meta' }, (o.price != null ? `Price checked ${ago(o.observed)}` : 'Opens the retailer')), h('span', { class: 'product-meta affiliate-tag' }, 'Affiliate link')),
       priced ? h('span', { class: 'offer-price' }, o.sale ? [h('s', {}, money(o.price)), ' ', h('strong', {}, money(o.sale))] : h('strong', {}, money(o.price))) : h('span', { 'aria-hidden': 'true' }), a);
+    // Click-time re-check: an expired offer loses its price and link together, so a page left open never keeps a stale price.
+    a.addEventListener('click', (e) => { if (!isFresh(o.observed) || !notExpired(o.expires)) { e.preventDefault(); row.replaceChildren(h('span', { class: 'fine-print', role: 'status' }, `The ${o.retailer} offer is out of date. Reload the page for current information.`)); } });
+    return row;
   });
   body.replaceChildren(h('ul', { class: 'offer-list' }, rows), h('p', { class: 'fine-print' }, DISCLOSURE, ' Any price shown can change at the retailer. ', h('a', { href: '/affiliate-disclosure/' }, 'Affiliate disclosure')));
 }
@@ -39,10 +41,12 @@ async function categoryFallback(body, publicationId, category) {
   dest = new Map([...dest].filter(([id]) => names.has(id)));
   if (!dest.size) return false;
   const label = categoryLabel(category).toLowerCase();
-  const rows = preferredFirst([...dest].map(([id, d]) => ({ id, d })), (r) => r.id).map(({ id, d }) => h('li', { class: 'offer-row' },
+  const rows = preferredFirst([...dest].map(([id, d]) => ({ id, d })), (r) => r.id).map(({ id, d }) => { const row = h('li', { class: 'offer-row' },
     h('span', { class: 'retailer-mark', 'aria-hidden': 'true' }, names.get(id).trim().charAt(0).toUpperCase()),
     h('span', { class: 'offer-main' }, h('strong', {}, names.get(id)), h('span', { class: 'product-meta affiliate-tag' }, 'Affiliate link')), h('span', { 'aria-hidden': 'true' }),
-    h('a', { class: 'button', href: d.url, target: '_blank', rel: 'sponsored nofollow noopener noreferrer', 'aria-label': `Shop ${label} at ${names.get(id)} (affiliate link, opens in a new tab)` }, `Shop ${label}`)));
+    h('a', { class: 'button', href: d.url, target: '_blank', rel: 'sponsored nofollow noopener noreferrer', 'aria-label': `Shop ${label} at ${names.get(id)} (affiliate link, opens in a new tab)` }, `Shop ${label}`));
+    row.querySelector('a').addEventListener('click', (e) => { if (!isFresh(d.verified) || !notExpired(d.expires)) { e.preventDefault(); row.replaceChildren(h('span', { class: 'fine-print', role: 'status' }, `The ${names.get(id)} link is out of date. Reload the page for current information.`)); } });
+    return row; });
   body.replaceChildren(h('p', { class: 'fine-print' }, `We do not have a direct link for this exact product. These retailers carry ${label}:`), h('ul', { class: 'offer-list' }, rows), h('p', { class: 'fine-print' }, DISCLOSURE, ' ', h('a', { href: '/affiliate-disclosure/' }, 'Affiliate disclosure')));
   return true;
 }
