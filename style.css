@@ -409,7 +409,7 @@ html, body { overflow-x: clip; }
 .entry-title { margin: 0; font-family: var(--serif); font-size: 1.25rem; color: var(--ink); }
 .entry-card .button { margin-top: 6px; }
 .entry-card-app { background: var(--green-soft); }
-.app-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 30px 0 0; padding: 0; list-style: none; align-items: start; }
+.app-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 22px; margin: 30px 0 0; padding: 0; list-style: none; align-items: start; }
 .app-shot { margin: 0; text-align: center; }
 .app-shot img { width: 100%; max-width: 280px; height: auto; border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(18, 62, 46, .10); }
 .app-shot figcaption { margin-top: 12px; color: var(--muted); font-size: .92rem; }
