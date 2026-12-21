@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbfaf5">
-  <meta name="description" content="What optional AI in DermaPrivate 2.0 sends, to whom, and when.">
+  <meta name="description" content="How optional AI in the DermaPrivate mobile app works: your own provider key, what you review before anything is sent, and what stays on your device.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="DermaPrivate">
-  <meta property="og:title" content="DermaPrivate AI and Data Use — Amanchi Labs">
-  <meta property="og:description" content="What optional AI in DermaPrivate 2.0 sends, to whom, and when.">
+  <meta property="og:title" content="AI and Data Use — DermaPrivate">
+  <meta property="og:description" content="How optional AI in the DermaPrivate mobile app works: your own provider key, what you review before anything is sent, and what stays on your device.">
   <meta property="og:url" content="https://www.dermaprivate.app/ai-data/">
   <meta name="twitter:card" content="summary">
   <link rel="canonical" href="https://www.dermaprivate.app/ai-data/">
   <link rel="icon" href="/assets/brand/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
   <link rel="stylesheet" href="/style.css">
-  <title>DermaPrivate AI and Data Use — Amanchi Labs</title>
+  <title>AI and Data Use — DermaPrivate</title>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -45,35 +45,77 @@
       </nav>
   </div></header>
   <main id="main-content">
-    <section class="legal-hero"><div class="container"><p class="eyebrow">The app · AI and data</p><h1>AI and data use</h1><p class="lead">AI is optional. Nothing is sent to an AI provider unless you set it up and confirm a request. Part of <a href="/app/">the DermaPrivate app</a>.</p></div></section>
+    <section class="legal-hero"><div class="container"><p class="eyebrow">Intelligent assistance. Your information. Your choice.</p><h1>AI and Data Use</h1><p class="lead">AI is an optional part of the DermaPrivate mobile app. You decide whether to use it, which supported provider to connect and what to share.</p></div></section>
     <article class="container legal-content">
-<!-- draft-banner -->
-<p class="status-note"><strong>Draft for owner approval. Not in effect.</strong> Do not rely on this text.</p>
-<!-- /draft-banner -->
-<p><strong>AI assistance is an optional feature of the DermaPrivate mobile app. It is not an AI service provided through this website.</strong> Never enter an API key on this website. This page describes what the app does today, and it will be updated before any change reaches you. See <a href="/app/">the DermaPrivate app</a>.</p>
-<h2>What stays on your device</h2>
-<p>Your profile, routine, saved products, check-ins, notes and progress photos are stored encrypted on your device. No account is needed.</p>
-<h2>Optional AI: your device to your chosen provider</h2>
-<ul><li>AI needs DermaPrivate Pro, your own API key from one provider you choose (Groq, OpenAI, Anthropic Claude or Google Gemini) and your agreement.</li><li>Before each request the app shows exactly what will be sent and asks you to confirm.</li><li>The request goes directly from your device to that provider with your key. It does not pass through Amanchi Labs.</li></ul>
-<p><strong>Routine review</strong> can include routine step types and times of day and, if you select them, skin goals, sensitivity and ingredient avoidances.</p>
-<p><strong>Product comparison</strong> can include product category, package sizes, verified ingredients, current price and retailer name, without product or brand names, plus the same profile items if you select them.</p>
-<p>Your name, email address, location and notes are never included. <strong>Progress photos are not part of any AI request today.</strong> If a future version lets you choose a photo for AI, you would select that photo yourself, the app would show what will be sent and ask you to confirm, and this page would be updated before it is available to you.<!-- unapproved: photo wording to be reconciled with Claude Mobile's accepted AI workflows before publication --></p>
-<h2>What your provider does with a request</h2>
-<p>Your provider's terms and your account settings apply, and they differ between providers. We cannot verify or control them.</p>
-<!-- unapproved: provider-specific retention statements for OpenAI, Anthropic and Google have not been legally reviewed -->
-<p><strong>Groq:</strong>  According to <a href="https://console.groq.com/docs/your-data">Groq's data documentation</a> (checked December 2026), inference inputs and outputs are not retained by default but may be logged for up to 30 days, a Zero Data Retention option exists, and usage metadata is always collected. We cannot verify or control this.</p>
-<h2>Other network use</h2>
-<p>The app also downloads the public product catalog, verifies purchases, and opens retailer links when you tap them. See section 7 of the <a href="/privacy/">privacy policy</a>.</p>
-<h2>Questions</h2>
-<p><a href="mailto:support@amanchilabs.com">support@amanchilabs.com</a></p>
-    </article>
+<p class="legal-updated">Effective date: <span class="effective-date">[date of publication]</span></p>
+<p>DermaPrivate brings together personal skincare information, ingredient intelligence and optional AI assistance to help you make more informed skincare decisions. <strong>The DermaPrivate website does not provide an AI processing service or collect AI API keys.</strong></p>
+
+<nav class="doc-toc" aria-label="Contents"><details><summary>Contents</summary><ul><li><a href="#s1">1. Intelligence without mandatory AI</a></li><li><a href="#s2">2. Bring your own AI provider</a></li><li><a href="#s3">3. Assistance with relevant context</a></li><li><a href="#s4">4. You control each request</a></li><li><a href="#s5">5. Your progress photographs</a></li><li><a href="#s6">6. What your AI provider receives</a></li><li><a href="#s7">7. Your API key</a></li><li><a href="#s8">8. AI suggestions and your decisions</a></li><li><a href="#s9">9. AI access and provider charges</a></li><li><a href="#s10">10. Using DermaPrivate without AI</a></li></ul></details></nav>
+
+<h2 id="s1">1. Intelligence without mandatory AI</h2>
+<p>DermaPrivate is designed to be useful without an external AI account. The mobile application uses information stored on your device to support functionality such as:</p>
+<ul>
+<li>Ingredient preference assessments.</li>
+<li>Skincare routine organization.</li>
+<li>Routine completion tracking.</li>
+<li>Goals and reminders.</li>
+<li>Personal observations.</li>
+<li>Progress tracking.</li>
+</ul>
+<p>These features do not require you to send your skincare history to an AI provider.</p>
+<h2 id="s2">2. Bring your own AI provider</h2>
+<p>DermaPrivate uses a bring-your-own-key (BYOK) approach for supported external AI functionality. You connect an authorized API key from your preferred supported provider:</p>
+<ul>
+<li>Groq.</li>
+<li>OpenAI.</li>
+<li>Anthropic Claude.</li>
+<li>Google Gemini.</li>
+</ul>
+<p>Available capabilities depend on the provider, model and mobile application version. You keep control of your provider account and API key. AmanchiLabs does not require a centralized AmanchiLabs AI account or a mandatory hosted AI processing service.</p>
+<h2 id="s3">3. Assistance with relevant context</h2>
+<p>AI assistance is meant to make skincare information easier to understand and use. Rather than asking you to re-enter information the application already holds, supported AI features can use relevant context that you authorize. Depending on the feature and application version, this may include:</p>
+<ul>
+<li>Product category, package sizes, published ingredient information, and current price and retailer information.</li>
+<li>Skincare preferences and ingredient avoidances.</li>
+<li>Routine information.</li>
+<li>Skincare goals.</li>
+<li>Other information you select for a particular request.</li>
+</ul>
+<p>What is used depends on the task and on what your version of the application supports. Your name, email address and location are never included. DermaPrivate does not automatically send your complete personal skincare history.</p>
+<h2 id="s4">4. You control each request</h2>
+<p>When you use a supported AI feature:</p>
+<ul>
+<li>You choose the AI action.</li>
+<li>DermaPrivate prepares the relevant information.</li>
+<li>You review the information that would be sent.</li>
+<li>You confirm whether to proceed.</li>
+<li>The request goes to your selected provider.</li>
+<li>You review the resulting explanation or suggestion.</li>
+</ul>
+<p>Requests go directly from your device to your chosen provider using your credentials. AmanchiLabs does not operate a mandatory intermediary AI service. You can choose not to proceed with any request.</p>
+<h2 id="s5">5. Your progress photographs</h2>
+<p>Progress photographs are personal information. DermaPrivate keeps them encrypted in protected local storage, and they are not automatically uploaded to AmanchiLabs or an AI provider. The AI features in the application do not send progress photographs. If a feature that works with photographs is offered, you must explicitly select the photographs and authorize their transmission, and this page will describe it before it is available to you.</p>
+<p>AI observations are not medical assessments and cannot establish clinical skin measurements or diagnose skin conditions.</p>
+<h2 id="s6">6. What your AI provider receives</h2>
+<p>Your provider receives the information included in the request you authorize, and may receive technical connection information needed to process it. Each provider has its own privacy policy, data retention practices, account settings, usage restrictions, model capabilities, pricing and usage limits. AmanchiLabs does not control a provider's processing, retention or use of information. Before using a provider, review its current terms and privacy information and set up your account accordingly. The <a href="/ai-setup/">AI Setup</a> page links to each provider's own documentation.</p>
+<h2 id="s7">7. Your API key</h2>
+<p>Your API key authenticates requests to your selected provider. DermaPrivate stores saved AI credentials using the device's secure storage. You can remove or replace your key in the application's AI settings, and you can revoke it in your provider account. Never enter an AI API key on the DermaPrivate website, or send it to AmanchiLabs by email or through support.</p>
+<h2 id="s8">8. AI suggestions and your decisions</h2>
+<p>AI explanations and suggestions are meant to support your understanding and decisions. They may be inaccurate, incomplete or unsuitable for your circumstances, and they do not replace professional medical advice. DermaPrivate does not treat AI-generated suggestions as independently verified product declarations, and ingredient assessments from published declarations stay distinct from AI interpretations. You keep control of changes to your routines, goals, preferences and records.</p>
+<h2 id="s9">9. AI access and provider charges</h2>
+<p>Some AI-assisted features may require a DermaPrivate paid entitlement. External AI providers may charge for usage under your account, model and their current pricing. A DermaPrivate purchase or subscription does not include external AI provider usage. You are responsible for your provider account, key, usage limits and charges.</p>
+<h2 id="s10">10. Using DermaPrivate without AI</h2>
+<p>You do not need to set up an AI provider to use DermaPrivate's other functionality. You can discover products, review ingredients and use supported personal skincare management features without connecting an AI service.</p>
+<p>For questions, contact <a href="mailto:support@amanchilabs.com">support@amanchilabs.com</a>.</p>
+<hr><p class="legal-related"><strong>Related:</strong> <a href="/privacy/">Privacy Policy</a> · <a href="/ai-setup/">AI Setup</a> · <a href="/app/">Explore the app</a></p>
+</article>
   </main>
   <footer class="site-footer"><div class="container footer-main">
     <div class="footer-brand-block"><a class="footer-brand" href="/" aria-label="DermaPrivate home"><img src="/assets/brand/app-icon.png" alt="" width="44" height="44"><span><strong>DermaPrivate</strong><small>BY AMANCHI LABS</small></span></a><p>Your private skincare routine companion.</p><a class="footer-company" href="https://amanchilabs.com/" target="_blank" rel="noopener noreferrer">A product by Amanchi Labs ↗</a></div>
     <nav class="footer-group" aria-label="Discover and shop links"><h2>Discover &amp; shop</h2><a href="/discover/">Discover</a><a href="/brands/">Brands</a><a href="/compare/">Compare</a><a href="/explore/">Explore more</a></nav>
-    <nav class="footer-group" aria-label="App links"><h2>The app</h2><a href="/app/">About the app</a><a href="/#how-it-works">How it works</a><a href="/ai-setup/">AI setup</a><a href="/ai-data/">AI &amp; data use</a></nav>
-    <nav class="footer-group" aria-label="Privacy and support links"><h2>Privacy &amp; support</h2><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms</a><a href="/accessibility/">Accessibility</a><a href="/content-rights/">Content Rights</a><a href="/beta-privacy/">Beta privacy</a><a href="/support/">Support</a><a href="mailto:support@amanchilabs.com">Email support</a></nav>
-  </div><div class="container footer-bottom"><p>© 2026 Amanchi Labs. All rights reserved.</p><a href="mailto:support@amanchilabs.com">Contact</a><a href="/privacy/">Privacy</a></div></footer>
+    <nav class="footer-group" aria-label="App links"><h2>The app</h2><a href="/app/">About the app</a><a href="/#how-it-works">How it works</a><a href="/ai-setup/">AI setup</a><a href="/ai-data/">AI &amp; data use</a><a href="/about/">About DermaPrivate</a></nav>
+    <nav class="footer-group" aria-label="Privacy and support links"><h2>Privacy &amp; support</h2><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms</a><a href="/accessibility/">Accessibility</a><a href="/affiliate-disclosure/">Affiliate disclosure</a><a href="/content-rights/">Content Rights</a><a href="/support/">Support</a><a href="mailto:support@amanchilabs.com">Email support</a></nav>
+  </div><div class="container footer-bottom"><p>© 2026 AmanchiLabs LLC. All rights reserved.</p><a href="mailto:support@amanchilabs.com">Contact</a><a href="/privacy/">Privacy</a></div></footer>
   <script src="/script.js" defer></script>
 </body>
 </html>
