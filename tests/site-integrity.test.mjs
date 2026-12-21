@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, copyFileSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -460,4 +462,36 @@ test('Privacy menu is the same on every handwritten page and the policies carry 
     assert.match(htmlFor(route), /<time class="effective-date" datetime="2026-12-21">December 21, 2026<\/time>/, `${route} date`);
     assert.doesNotMatch(htmlFor(route), /\[date of publication\]/);
   }
+});
+
+test('Privacy menu and archive invariants hold on the dynamic and generated catalog pages too', () => {
+  const want = '/privacy/,/ai-data/,/terms/,/accessibility/';
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (['node_modules', '.git', 'archive', 'scripts', 'tests', 'docs', 'assets'].includes(e.name) ? [] : walk(path.join(dir, e.name))) : e.name === 'index.html' ? [path.join(dir, e.name)] : []);
+  const files = walk(root);
+  assert.ok(files.length > 600, 'includes generated catalog pages');
+  for (const file of files) {
+    const html = readFileSync(file, 'utf8');
+    const m = html.match(/<summary>Privacy<\/summary>\s*<div class="nav-dropdown">([\s\S]*?)<\/div>/);
+    assert.ok(m, `${file} has a Privacy menu`);
+    assert.equal([...m[1].matchAll(/href="([^"]+)"/g)].map((x) => x[1]).join(), want, file);
+    assert.doesNotMatch(html, /\/archive\/|Previous version/, `${file} links an archive`);
+  }
+  assert.doesNotMatch(readFileSync(path.join(root, 'sitemap.xml'), 'utf8'), /\/archive\//);
+});
+
+test('set-effective-date.mjs stamps only the marker, is idempotent and rejects impossible dates (run against a fixture)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dp-date-'));
+  try {
+    mkdirSync(path.join(dir, 'scripts')); mkdirSync(path.join(dir, 'privacy/archive/2026-11-04'), { recursive: true });
+    copyFileSync(path.join(root, 'scripts/set-effective-date.mjs'), path.join(dir, 'scripts/set-effective-date.mjs'));
+    writeFileSync(path.join(dir, 'privacy/index.html'), '<p>Effective date: <span class="effective-date">[date of publication]</span> keep [other]</p>');
+    writeFileSync(path.join(dir, 'privacy/archive/2026-11-04/index.html'), '<p>replaced on [date of publication].</p>');
+    const run = (d) => spawnSync(process.execPath, [path.join(dir, 'scripts/set-effective-date.mjs'), d], { encoding: 'utf8' });
+    assert.equal(run('2026-02-31').status, 2);
+    assert.equal(run('nope').status, 2);
+    assert.equal(run('2026-12-21').status, 0);
+    assert.equal(readFileSync(path.join(dir, 'privacy/index.html'), 'utf8'), '<p>Effective date: <time class="effective-date" datetime="2026-12-21">December 21, 2026</time> keep [other]</p>');
+    assert.equal(readFileSync(path.join(dir, 'privacy/archive/2026-11-04/index.html'), 'utf8'), '<p>replaced on December 21, 2026.</p>');
+    assert.match(run('2026-12-22').stdout, /0 page/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
