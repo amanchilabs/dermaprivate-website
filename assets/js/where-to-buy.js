@@ -28,7 +28,11 @@ export async function hydrateWhereToBuy(section, productId, publicationId, categ
       h('span', { class: 'offer-main' }, h('strong', {}, o.retailer), h('span', { class: 'product-meta' }, (o.price != null ? `Price checked ${ago(o.observed)}${o.priceStale ? '. This price may be out of date.' : ''}` : 'Opens the retailer')), h('span', { class: 'product-meta affiliate-tag' }, 'Affiliate link')),
       priced ? h('span', { class: 'offer-price' }, o.sale ? [h('s', {}, money(o.price)), ' ', h('strong', {}, money(o.sale))] : h('strong', {}, money(o.price))) : h('span', { 'aria-hidden': 'true' }), a);
     // Click-time re-check: an expired offer loses its price and link together, so a page left open never keeps a stale price.
-    a.addEventListener('click', (e) => { if (Date.now() > o.validUntil || !notExpired(o.expires)) { e.preventDefault(); row.replaceChildren(h('span', { class: 'fine-print', role: 'status' }, `The ${o.retailer} offer is out of date. Reload the page for current information.`)); } });
+    a.addEventListener('click', (e) => {
+      // A price past its own limit is removed on click even when the destination is still valid; the destination decides the link, not the price.
+      if (o.price != null && Date.now() > o.priceUntil) { row.querySelector('.offer-price')?.remove(); row.querySelector('.offer-main .product-meta')?.replaceChildren('Opens the retailer'); }
+      if (Date.now() > o.validUntil || !notExpired(o.expires)) { e.preventDefault(); row.replaceChildren(h('span', { class: 'fine-print', role: 'status' }, `The ${o.retailer} offer is out of date. Reload the page for current information.`)); }
+    });
     return row;
   });
   body.replaceChildren(h('ul', { class: 'offer-list' }, rows), h('p', { class: 'fine-print' }, DISCLOSURE, ' Any price shown can change at the retailer. ', h('a', { href: '/affiliate-disclosure/' }, 'Affiliate disclosure')));

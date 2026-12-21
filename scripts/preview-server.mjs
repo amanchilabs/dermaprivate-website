@@ -97,5 +97,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, LAN ? '0.0.0.0' : '127.0.0.1', () => {
   console.log(`DermaPrivate preview: http://127.0.0.1:${PORT}/`);
   if (LAN) for (const list of Object.values(networkInterfaces())) for (const n of list || []) if (n.family === 'IPv4' && !n.internal) console.log(`On your local network (same Wi-Fi): http://${n.address}:${PORT}/`);
-  console.log(noSample ? 'Real published catalog data only (commercial features off, as in production). Ctrl+C to stop.' : 'Sample retailers and prices are labelled and exist only in this preview. Ctrl+C to stop.');
+  console.log(noSample ? 'Real published catalog data. Ctrl+C to stop.' : 'Sample retailers and prices are labelled and exist only in this preview. Ctrl+C to stop.');
 });

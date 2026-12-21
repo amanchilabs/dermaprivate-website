@@ -359,7 +359,8 @@ test('commercial freshness and destination rules reject stale, expired and off-h
   assert.equal(c.isFresh('nonsense', now), false);
   assert.equal(c.notExpired(new Date(now - 1000).toISOString(), now), false);
   assert.equal(c.notExpired(null, now), true);
-  assert.equal(c.safeDestination('https://www.awin1.com/cread.php?x=1'), 'https://www.awin1.com/cread.php?x=1');
+  const good = 'https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&ued=https%3A%2F%2Fexample.com%2Fp'; assert.equal(c.safeDestination(good), good);
+  assert.equal(c.safeDestination('https://www.awin1.com/cread.php?x=1'), null, 'approved host with an untracked format is refused');
   for (const bad of ['http://www.awin1.com/x', 'https://evil.example/x', 'javascript:alert(1)', 'https://user:pw@www.awin1.com/x', 'not a url']) assert.equal(c.safeDestination(bad), null, bad);
   delete globalThis.sessionStorage;
 });
@@ -392,4 +393,7 @@ test('price-independent destination contract: a stale or missing price never hid
   assert.equal(n([row({ destination_url: 'https://evil.example/x' })]).length, 0);
   assert.equal(n([row({ destination_url: 'http://www.awin1.com/cread.php?x=1' })]).length, 0);
   assert.equal(n([row({ publication_id: 'other' })]).length, 0);
+  for (const bad of ['https://www.awin1.com/other.php?awinmid=1&awinaffid=2&ued=https%3A%2F%2Fa.com', 'https://www.awin1.com/cread.php?awinmid=x&awinaffid=2&ued=https%3A%2F%2Fa.com', 'https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&awinaffid=3&ued=https%3A%2F%2Fa.com', 'https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&ued=http%3A%2F%2Fa.com', 'https://www.awin1.com/cread.php?awinmid=1&awinaffid=2']) assert.equal(n([row({ destination_url: bad })]).length, 0, bad);
+  assert.equal(n([row({ destination_url: 'https://click.linksynergy.com/deeplink?id=a&mid=1&murl=https%3A%2F%2Fa.com' })]).length, 1);
+  assert.equal(n([row()])[0].priceUntil, now - 3600000 + 48 * 3600000);
 });

@@ -15,8 +15,22 @@ export function safeDestination(url) {
   try {
     const u = new URL(url);
     const okProto = u.protocol === 'https:' || (PREVIEW_ALLOW_HTTP && u.protocol === 'http:');
-    return okProto && AFFILIATE_HOSTS.includes(u.hostname) && !u.username && !u.password ? u.href : null;
+    if (!(okProto && AFFILIATE_HOSTS.includes(u.hostname) && !u.username && !u.password)) return null;
+    if (!PREVIEW_ALLOW_HTTP && !trackedFormat(u)) return null;
+    return u.href;
   } catch { return null; }
+}
+// Network-generated tracked formats only (as the app accepts them): Awin /cread.php with one numeric awinmid, one numeric awinaffid and one ued that decodes to https;
+// Rakuten LinkShare /deeplink or /pclick.php. Anything else on an approved host is refused, never repaired.
+function trackedFormat(u) {
+  const one = (k) => { const v = u.searchParams.getAll(k); return v.length === 1 ? v[0] : null; };
+  if (u.hostname === 'www.awin1.com' || u.hostname === 'awin1.com') {
+    if (u.pathname !== '/cread.php') return false;
+    const ued = one('ued'); if (!/^\d+$/.test(one('awinmid') || '') || !/^\d+$/.test(one('awinaffid') || '') || !ued) return false;
+    try { return new URL(ued).protocol === 'https:'; } catch { return false; }
+  }
+  if (u.hostname === 'click.linksynergy.com') return u.pathname === '/deeplink' || u.pathname === '/pclick.php';
+  return false;
 }
 export const money = (amount, currency = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(Number(amount));
 export function ago(iso, now = Date.now()) {
@@ -74,7 +88,7 @@ export function normalizeProductDestinations(rows, publicationId, now = Date.now
     const priceOk = r.currency === 'USD' && Number.isFinite(price) && price > 0 && Number.isFinite(pAge) && pAge >= -5 * 60 * 1000 && pAge <= DEST_OBSERVED_MS;
     const validUntil = Math.min(t(r.availability_date) + FRESH_MS, t(r.observed_at) + DEST_OBSERVED_MS, r.expires_at == null ? Infinity : t(r.expires_at));
     seen.add(r.retailer_id);
-    offers.push({ id: r.offer_id, retailerId: r.retailer_id, retailer: r.retailer_name, url, price: priceOk ? price : null, priceStale: priceOk && pAge > FRESH_MS, sale: null, currency: 'USD', observed: r.price_observed_at || r.observed_at, expires: r.expires_at, validUntil });
+    offers.push({ id: r.offer_id, retailerId: r.retailer_id, retailer: r.retailer_name, url, price: priceOk ? price : null, priceStale: priceOk && pAge > FRESH_MS, priceUntil: priceOk ? t(r.price_observed_at) + DEST_OBSERVED_MS : 0, sale: null, currency: 'USD', observed: r.price_observed_at || r.observed_at, expires: r.expires_at, validUntil });
   }
   return offers;
 }
@@ -102,7 +116,7 @@ export async function loadOffers(productId, publicationId, signal) {
     const sale = Number(r.sale_price_amount);
     const saleLive = priceOk && Number.isFinite(sale) && sale > 0 && sale < price && (!r.sale_valid_from || t(r.sale_valid_from) <= now) && (!r.sale_valid_to || t(r.sale_valid_to) > now);
     seen.add(r.retailer_id);
-    offers.push({ id: r.offer_id, retailerId: r.retailer_id, retailer: r.retailer_name, url, price: priceOk ? price : null, priceStale: false, sale: saleLive ? sale : null, currency: 'USD', observed: r.observed_at, expires: r.expires_at, validUntil: Math.min(t(r.observed_at) + FRESH_MS, r.expires_at == null ? Infinity : t(r.expires_at)) });
+    offers.push({ id: r.offer_id, retailerId: r.retailer_id, retailer: r.retailer_name, url, price: priceOk ? price : null, priceStale: false, priceUntil: t(r.observed_at) + FRESH_MS, sale: saleLive ? sale : null, currency: 'USD', observed: r.observed_at, expires: r.expires_at, validUntil: Math.min(t(r.observed_at) + FRESH_MS, r.expires_at == null ? Infinity : t(r.expires_at)) });
   }
   return offers.length ? { state: 'ok', offers } : { state: 'stale', offers: [] };
 }
