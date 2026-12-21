@@ -68,7 +68,7 @@ export async function hydrateCompareBuy(el, product, publicationId) {
   const priced = o.price != null;
   const a = h('a', { class: 'button', href: o.url, target: '_blank', rel: 'sponsored nofollow noopener noreferrer', 'aria-label': `Shop ${product.name} at ${o.retailer}${priced ? ` for ${money(o.sale ?? o.price)}` : ''} (affiliate link, opens in a new tab)` }, priced ? `View at ${o.retailer} · ${money(o.sale ?? o.price)}` : `View at ${o.retailer}`);
   a.addEventListener('click', (e) => {
-    if (o.price != null && Date.now() > o.priceUntil) a.textContent = `View at ${o.retailer}`;
+    if (o.price != null && Date.now() > o.priceUntil) { a.textContent = `View at ${o.retailer}`; a.setAttribute('aria-label', `Shop ${product.name} at ${o.retailer} (affiliate link, opens in a new tab)`); }
     if (Date.now() > o.validUntil || !notExpired(o.expires)) { e.preventDefault(); toPage('See where to buy'); }
   });
   el.replaceChildren(a, h('span', { class: 'product-meta affiliate-tag' }, priced ? `Affiliate link · price checked ${ago(o.observed)}` : 'Affiliate link'));

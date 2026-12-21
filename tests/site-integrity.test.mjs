@@ -563,6 +563,7 @@ test('compare page shows a retailer call to action only through the shared safeg
   assert.match(fn, /loadOffers\(/);
   assert.match(fn, /rel: 'sponsored nofollow noopener noreferrer'/);
   assert.match(fn, /o\.priceUntil/);
+  assert.match(fn, /setAttribute\(.aria-label./);
   assert.match(fn, /o\.validUntil/);
   assert.match(fn, /See where to buy/);
 });
