@@ -2,6 +2,7 @@ import { h } from './ui.js';
 import { preferredFirst } from './prefs.js';
 import { commercialEnabled, loadOffers, loadDestinations, loadRetailerCounts, money, ago, isFresh, notExpired } from './commercial.js';
 import { categoryLabel } from './catalog.js';
+import { productPath } from './slug.js';
 
 export const DISCLOSURE = 'Affiliate link: we may earn a commission if you buy, at no extra cost to you.';
 const STATES = {
@@ -53,4 +54,22 @@ async function categoryFallback(body, publicationId, category) {
     return row; });
   body.replaceChildren(h('p', { class: 'fine-print' }, `We do not have a direct link for this exact product. These retailers carry ${label}:`), h('ul', { class: 'offer-list' }, rows), h('p', { class: 'fine-print' }, DISCLOSURE, ' ', h('a', { href: '/affiliate-disclosure/' }, 'Affiliate disclosure')));
   return true;
+}
+
+/** One compact retailer call to action per product in a comparison. Same safeguards as the product page: a link only from a valid current destination, a price only while it is current and in stock; no offer means a plain link to the product page, which shows the labelled category fallback. */
+export async function hydrateCompareBuy(el, product, publicationId) {
+  if (!el) return;
+  const toPage = (text) => el.replaceChildren(h('a', { class: 'text-link', href: `${productPath(product)}#where-to-buy` }, text, ' →'));
+  let res;
+  try { res = await loadOffers(product.product_id, publicationId); } catch { toPage('See where to buy'); return; }
+  if (res.state !== 'ok' || !res.offers.length) { toPage('See where to buy'); return; }
+  const cost = (o) => (o.sale ?? o.price ?? Infinity);
+  const [o] = preferredFirst([...res.offers].sort((a, b) => cost(a) - cost(b) || a.retailer.localeCompare(b.retailer)), (x) => x.retailerId);
+  const priced = o.price != null;
+  const a = h('a', { class: 'button', href: o.url, target: '_blank', rel: 'sponsored nofollow noopener noreferrer', 'aria-label': `Shop ${product.name} at ${o.retailer}${priced ? ` for ${money(o.sale ?? o.price)}` : ''} (affiliate link, opens in a new tab)` }, priced ? `View at ${o.retailer} · ${money(o.sale ?? o.price)}` : `View at ${o.retailer}`);
+  a.addEventListener('click', (e) => {
+    if (o.price != null && Date.now() > o.priceUntil) a.textContent = `View at ${o.retailer}`;
+    if (Date.now() > o.validUntil || !notExpired(o.expires)) { e.preventDefault(); toPage('See where to buy'); }
+  });
+  el.replaceChildren(a, h('span', { class: 'product-meta affiliate-tag' }, priced ? `Affiliate link · price checked ${ago(o.observed)}` : 'Affiliate link'));
 }

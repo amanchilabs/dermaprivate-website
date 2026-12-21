@@ -1,8 +1,9 @@
 import './static-media.js';
-import { compareStore, MAX_COMPARE, compareGuidance } from './ui.js';
+import { compareStore, MAX_COMPARE, compareGuidance, mountAppNotes } from './ui.js';
 import { getPublication, loadIndex } from './catalog.js';
 import { commercialEnabled } from './commercial.js';
 import { hydrateWhereToBuy } from './where-to-buy.js';
+mountAppNotes();
 const btn = document.querySelector('[data-compare]');
 if (btn) {
   const id = btn.dataset.compare, note = document.getElementById('compare-note'), link = document.getElementById('compare-link');

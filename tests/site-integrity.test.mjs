@@ -533,3 +533,36 @@ test('Disclaimer is the approved DermaPrivate public page: eleven sections, cont
   for (const other of ['/terms/', '/ai-data/']) assert.match(htmlFor(other), /legal-related[^>]*>[\s\S]*href="\/disclaimer\/"/, `${other} contextual link`);
   assert.ok(readFileSync(path.join(root, 'sitemap.xml'), 'utf8').includes('https://www.dermaprivate.app/disclaimer/'));
 });
+
+test('contextual app guidance: one task-specific note on Discover, product and compare pages, linking to the matching /app/ section, with no prices, offers or download claims', () => {
+  const ui = readFileSync(path.join(root, 'assets/js/ui.js'), 'utf8');
+  const notes = ui.match(/export const APP_NOTES = \{[\s\S]*?\n\};/)[0];
+  for (const kind of ['discover', 'product', 'compare']) assert.match(notes, new RegExp(`${kind}: \\{`));
+  assert.doesNotMatch(notes, /\$\d|per month|per year|free trial|first year|download on|app store link|google play link|available now|in the app store/i);
+  assert.match(notes, /currently in testing/);
+  assert.match(notes, /\/app\/#work-title/);
+  assert.match(notes, /\/app\/#cmp-title/);
+  assert.match(notes, /\/app\/#ai-title/);
+  assert.match(notes, /charges are separate from a DermaPrivate purchase/);
+  assert.match(htmlFor('/discover/'), /data-app-note="discover"/);
+  assert.match(htmlFor('/products/glytone-mandelic-gentle-resurfacing-serum-0136060c/'), /data-app-note="product"/);
+  const app = htmlFor('/app/');
+  for (const id of ['work-title', 'cmp-title', 'ai-title']) assert.match(app, new RegExp(`id="${id}"`));
+  assert.match(app, /Costs are separate/);
+  assert.match(app, /does not include AI provider usage/);
+  assert.doesNotMatch(app, /\$\d|first year|per month/i);
+});
+
+test('compare page shows a retailer call to action only through the shared safeguarded commercial layer and never invents an offer', () => {
+  const cmp = readFileSync(path.join(root, 'assets/js/compare.js'), 'utf8');
+  const wtb = readFileSync(path.join(root, 'assets/js/where-to-buy.js'), 'utf8');
+  assert.match(cmp, /commercialEnabled\(\)/);
+  assert.match(cmp, /hydrateCompareBuy/);
+  assert.doesNotMatch(cmp, /destination_url|awin|linksynergy|price_amount/i, 'compare.js never reads raw commercial fields');
+  const fn = wtb.slice(wtb.indexOf('export async function hydrateCompareBuy'));
+  assert.match(fn, /loadOffers\(/);
+  assert.match(fn, /rel: 'sponsored nofollow noopener noreferrer'/);
+  assert.match(fn, /o\.priceUntil/);
+  assert.match(fn, /o\.validUntil/);
+  assert.match(fn, /See where to buy/);
+});

@@ -136,6 +136,7 @@ export function renderProduct(c, d, p) {
           <h2 id="buy-h">Where to buy</h2>
           <div data-wtb-body><p>Retailer links appear here when JavaScript is on and the retailer information is current. We do not show a link or price unless it is current.</p></div>
         </section>
+        <div class="detail-wide" data-app-note="product"></div>
         ${related.length ? `<section class="detail-block detail-wide" aria-labelledby="rel-h"><h2 id="rel-h">More to explore</h2><ul class="product-grid">${related.map(card).join('')}</ul></section>` : ''}
         <p class="fine-print">Cosmetic information, not a diagnosis or treatment. Catalog publication ${esc(d.publication.publication_id)}.</p>
       </article>
