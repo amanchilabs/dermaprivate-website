@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// HTML-to-Markdown procedure for the seven authoritative public documents. The website is the source of truth.
+// HTML-to-Markdown procedure for the eight authoritative public documents. The website is the source of truth.
 //   node scripts/policy-markdown.mjs --write DIR [--root SITE_ROOT]   export each page's text as Markdown into DIR
 //   node scripts/policy-markdown.mjs --check DIR [--root SITE_ROOT]   exit 1 unless every Markdown file has exactly the page's words
 // --root lets you check a different checkout (for example the discovery-only fallback).
@@ -14,7 +14,7 @@ const dir = args[args.indexOf(mode === 'write' ? '--write' : '--check') + 1];
 const root = args.includes('--root') ? path.resolve(args[args.indexOf('--root') + 1]) : here;
 if (!mode || !dir) { console.error('usage: policy-markdown.mjs --write|--check DIR [--root SITE_ROOT]'); process.exit(2); }
 
-export const DOCS = [['privacy', 'PRIVACY-POLICY'], ['terms', 'TERMS-OF-USE'], ['ai-data', 'AI-AND-DATA-USE'], ['accessibility', 'ACCESSIBILITY'], ['affiliate-disclosure', 'AFFILIATE-DISCLOSURE'], ['about', 'ABOUT'], ['content-rights', 'CONTENT-RIGHTS']];
+export const DOCS = [['privacy', 'PRIVACY-POLICY'], ['terms', 'TERMS-OF-USE'], ['ai-data', 'AI-AND-DATA-USE'], ['accessibility', 'ACCESSIBILITY'], ['affiliate-disclosure', 'AFFILIATE-DISCLOSURE'], ['about', 'ABOUT'], ['content-rights', 'CONTENT-RIGHTS'], ['disclaimer', 'DISCLAIMER']];
 const decode = (s) => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 const abs = (u) => (u.startsWith('/') ? `https://www.dermaprivate.app${u}` : u);
 const inline = (h) => decode(h.replace(/<strong>(.*?)<\/strong>/g, '**$1**').replace(/<time[^>]*>(.*?)<\/time>/g, '$1').replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g, (_, u, t) => `[${t}](${abs(decode(u))})`).replace(/<[^>]+>/g, ''));
