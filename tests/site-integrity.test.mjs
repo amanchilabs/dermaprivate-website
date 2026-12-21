@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, copyFileSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -216,7 +218,7 @@ test('privacy policy covers website and app, names what leaves the device, and h
   assert.match(body, /does not provide a personal skincare account/i);
   assert.match(body, /sets no cookies/i);
   assert.match(body, /AmanchiLabs LLC/);
-  assert.match(body, /Previous version/);
+  assert.doesNotMatch(htmlFor('/privacy/'), /Previous version|\/archive\//);
 });
 
 test('the six approved policy documents read as final public pages: no banners, markers or internal status, one contents navigation on long documents', () => {
@@ -252,13 +254,14 @@ test('tester notice stays available at its route, is not linked from public navi
   for (const other of [...pages, '/support/', '/about/', '/affiliate-disclosure/']) assert.ok(!htmlFor(other).includes('href="/beta-privacy/"'), `${other} links the tester notice`);
 });
 
-test('replaced legal pages are preserved as dated, unindexed archives', () => {
+test('replaced legal pages are preserved as unlinked, unindexed archives with a stamped replacement date', () => {
   for (const [name, date, marker] of [['terms', '2026-10-14', 'Terms overview'], ['privacy', '2026-11-04', '14-day full-access trial'], ['content-rights', '2026-10-15', 'Open Beauty Facts']]) {
     const html = readFileSync(path.join(root, name, 'archive', date, 'index.html'), 'utf8');
     assert.ok(html.includes(marker), `${name} archive lost its text`);
     assert.match(html, /Archived version\./);
     assert.match(html, /<meta name="robots" content="noindex">/);
-    assert.ok(htmlFor(`/${name}/`).includes(`/${name}/archive/${date}/`), `${name} does not link its archive`);
+    assert.ok(!htmlFor(`/${name}/`).includes('/archive/'), `${name} must not link its archive publicly`);
+    assert.ok(readFileSync(path.join(root, 'robots.txt'), 'utf8').includes(`Disallow: /${name}/archive/`), `${name} archive is disallowed in robots.txt`);
   }
 });
 
@@ -444,4 +447,50 @@ test('price-independent destination contract: a stale or missing price never hid
   for (const bad of ['https://www.awin1.com/other.php?awinmid=1&awinaffid=2&ued=https%3A%2F%2Fa.com', 'https://www.awin1.com/cread.php?awinmid=x&awinaffid=2&ued=https%3A%2F%2Fa.com', 'https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&awinaffid=3&ued=https%3A%2F%2Fa.com', 'https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&ued=http%3A%2F%2Fa.com', 'https://www.awin1.com/cread.php?awinmid=1&awinaffid=2']) assert.equal(n([row({ destination_url: bad })]).length, 0, bad);
   assert.equal(n([row({ destination_url: 'https://click.linksynergy.com/deeplink?id=a&mid=1&murl=https%3A%2F%2Fa.com' })]).length, 1);
   assert.equal(n([row()])[0].priceUntil, now - 3600000 + 48 * 3600000);
+});
+
+test('Privacy menu is the same on every handwritten page and the policies carry the approved publication date', () => {
+  const want = ['/privacy/', '/ai-data/', '/terms/', '/accessibility/'];
+  for (const route of [...pages, '/support/', '/about/', '/affiliate-disclosure/']) {
+    const m = htmlFor(route).match(/<summary>Privacy<\/summary>\s*<div class="nav-dropdown">([\s\S]*?)<\/div>/);
+    assert.ok(m, `${route} has a Privacy menu`);
+    assert.deepEqual([...m[1].matchAll(/href="([^"]+)"/g)].map((x) => x[1]), want, `${route} Privacy menu`);
+    assert.match(m[1], /Privacy Overview[\s\S]*AI and Data Use[\s\S]*Terms of Service[\s\S]*Accessibility/);
+  }
+  for (const route of ['/privacy/', '/terms/', '/ai-data/', '/accessibility/', '/affiliate-disclosure/', '/about/']) {
+    assert.match(htmlFor(route), /<time class="effective-date" datetime="2026-12-21">December 21, 2026<\/time>/, `${route} date`);
+    assert.doesNotMatch(htmlFor(route), /\[date of publication\]/);
+  }
+});
+
+test('Privacy menu and archive invariants hold on the dynamic and generated catalog pages too', () => {
+  const want = '/privacy/,/ai-data/,/terms/,/accessibility/';
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (['node_modules', '.git', 'archive', 'scripts', 'tests', 'docs', 'assets'].includes(e.name) ? [] : walk(path.join(dir, e.name))) : e.name === 'index.html' ? [path.join(dir, e.name)] : []);
+  const files = walk(root);
+  assert.ok(files.length > 600, 'includes generated catalog pages');
+  for (const file of files) {
+    const html = readFileSync(file, 'utf8');
+    const m = html.match(/<summary>Privacy<\/summary>\s*<div class="nav-dropdown">([\s\S]*?)<\/div>/);
+    assert.ok(m, `${file} has a Privacy menu`);
+    assert.equal([...m[1].matchAll(/href="([^"]+)"/g)].map((x) => x[1]).join(), want, file);
+    assert.doesNotMatch(html, /\/archive\/|Previous version/, `${file} links an archive`);
+  }
+  assert.doesNotMatch(readFileSync(path.join(root, 'sitemap.xml'), 'utf8'), /\/archive\//);
+});
+
+test('set-effective-date.mjs stamps only the marker, is idempotent and rejects impossible dates (run against a fixture)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dp-date-'));
+  try {
+    mkdirSync(path.join(dir, 'scripts')); mkdirSync(path.join(dir, 'privacy/archive/2026-11-04'), { recursive: true });
+    copyFileSync(path.join(root, 'scripts/set-effective-date.mjs'), path.join(dir, 'scripts/set-effective-date.mjs'));
+    writeFileSync(path.join(dir, 'privacy/index.html'), '<p>Effective date: <span class="effective-date">[date of publication]</span> keep [other]</p>');
+    writeFileSync(path.join(dir, 'privacy/archive/2026-11-04/index.html'), '<p>replaced on [date of publication].</p>');
+    const run = (d) => spawnSync(process.execPath, [path.join(dir, 'scripts/set-effective-date.mjs'), d], { encoding: 'utf8' });
+    assert.equal(run('2026-02-31').status, 2);
+    assert.equal(run('nope').status, 2);
+    assert.equal(run('2026-12-21').status, 0);
+    assert.equal(readFileSync(path.join(dir, 'privacy/index.html'), 'utf8'), '<p>Effective date: <time class="effective-date" datetime="2026-12-21">December 21, 2026</time> keep [other]</p>');
+    assert.equal(readFileSync(path.join(dir, 'privacy/archive/2026-11-04/index.html'), 'utf8'), '<p>replaced on December 21, 2026.</p>');
+    assert.match(run('2026-12-22').stdout, /0 page/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
