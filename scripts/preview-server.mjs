@@ -15,7 +15,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const PORT = Number(args[args.indexOf('--port') + 1]) || 8750;
 const LAN = args.includes('--lan');
-const noSample = args.includes('--no-sample');
+const live = args.includes('--live'); // production-backed: real offers/destinations with commercial features on, no sample data, no banner
+const noSample = args.includes('--no-sample') || live;
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' };
 
 const cfgSrc = await readFile(path.join(root, 'assets/js/catalog-config.js'), 'utf8');
@@ -61,7 +62,7 @@ const server = http.createServer(async (req, res) => {
     const p = decodeURIComponent(url.pathname);
     if (p.startsWith('/rest/v1/')) {
       const table = p.slice('/rest/v1/'.length);
-      if (SAMPLE_TABLES.has(table)) {
+      if (SAMPLE_TABLES.has(table) && !live) {
         if (noSample) return json(res, []);
         const q = url.searchParams;
         if (table === 'offers') { const id = (q.get('product_id') || '').replace(/^eq\./, ''); return json(res, offersFor(id, host)); }
@@ -69,7 +70,7 @@ const server = http.createServer(async (req, res) => {
         if (table === 'category_destinations') { const cat = (q.get('category') || '').replace(/^eq\./, ''); return json(res, RETAILERS.map(([rid]) => ({ market_code: 'US', category: cat, retailer_id: rid, publication_id: pub, destination_url: `http://${host}/__sample/destination?r=${rid}&c=${encodeURIComponent(cat)}`, network: 'awin', link_verified_at: hoursAgo(3), link_expires_at: null }))); }
         return json(res, []);
       }
-      if (!READ_TABLES.has(table)) return send(res, 404, 'unknown table');
+      if (!READ_TABLES.has(table) && !(live && SAMPLE_TABLES.has(table))) return send(res, 404, 'unknown table');
       const r = await fetch(`${UPSTREAM}/rest/v1/${table}${url.search}`, { headers: { apikey: KEY, 'accept-profile': 'catalog_public' } });
       let body = await r.text();
       return send(res, r.status, body, 'application/json');
@@ -78,7 +79,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/assets/js/catalog-config.js') {
       let s = cfgSrc.replace(/COMMERCIAL_ENABLED\s*=\s*false/, 'COMMERCIAL_ENABLED = true').replace(/PREVIEW_ALLOW_HTTP\s*=\s*false/, 'PREVIEW_ALLOW_HTTP = true')
         .replace(/CATALOG_URL\s*=\s*'[^']+'/, `CATALOG_URL = location.origin`).replace(/AFFILIATE_HOSTS\s*=\s*\[[^\]]*\]/, 'AFFILIATE_HOSTS = [location.hostname]');
-      if (noSample) s = s.replace(/COMMERCIAL_ENABLED = true/, 'COMMERCIAL_ENABLED = false');
+      if (live) s = cfgSrc.replace(/COMMERCIAL_ENABLED\s*=\s*false/, 'COMMERCIAL_ENABLED = true').replace(/CATALOG_URL\s*=\s*'[^']+'/, `CATALOG_URL = location.origin`); // real affiliate hosts, https only
+      else if (noSample) s = s.replace(/COMMERCIAL_ENABLED = true/, 'COMMERCIAL_ENABLED = false');
       return send(res, 200, s, 'text/javascript');
     }
     let file = path.join(root, p); if (!file.startsWith(root + path.sep) && file !== root) return send(res, 403, 'forbidden');

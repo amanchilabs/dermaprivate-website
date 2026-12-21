@@ -53,6 +53,13 @@ export function compareStore(onChange) {
   };
 }
 
+/** Plain-language compare guidance shared by the product pages. */
+export function compareGuidance(n) {
+  if (n <= 0) return '';
+  if (n === 1) return '1 product selected. Add at least one more product to compare.';
+  return `${n} products selected. You can compare up to ${MAX_COMPARE}.`;
+}
+
 export function publicationNote(publication, stale) {
   const when = publication && publication.published_at ? new Date(publication.published_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : null;
   const base = when ? `Catalog published ${when}.` : 'Catalog publication unconfirmed.';

@@ -1,7 +1,7 @@
 import { getProducts, getDeclaration, getPublication, loadStaticIds, isUuid, categoryLabel } from './catalog.js';
 import { displayName, productPath } from './slug.js';
 import { hydrateWhereToBuy } from './where-to-buy.js';
-import { h, setStatus, errorMessage, publicationNote, compareStore, MAX_COMPARE, productMedia, hydrateImages } from './ui.js';
+import { h, setStatus, errorMessage, publicationNote, compareStore, MAX_COMPARE, compareGuidance, productMedia, hydrateImages } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const status = $('status'), body = $('product');
@@ -30,13 +30,16 @@ async function start() {
     $('crumb-name').textContent = p.name;
 
     const compare = compareStore();
-    const addBtn = h('button', { type: 'button', class: 'button button-quiet' }, compare.has(p.product_id) ? 'Added to compare' : 'Add to compare');
+    const addBtn = h('button', { type: 'button', class: 'button button-quiet' }, compare.has(p.product_id) ? 'Remove from compare' : 'Add to compare');
+    const cNote = h('p', { id: 'compare-note', class: 'catalog-status', role: 'status', 'aria-live': 'polite' }, compareGuidance(compare.ids().length));
+    const cLink = h('a', { id: 'compare-link', class: 'text-link', href: '/compare/', hidden: true }, 'Compare products');
+    const syncC = () => { const n = compare.ids().length; cLink.hidden = n < 2; cLink.textContent = `Compare ${n} products`; cLink.href = `/compare/?ids=${compare.ids().join(',')}`; addBtn.textContent = compare.has(p.product_id) ? 'Remove from compare' : 'Add to compare'; };
     addBtn.addEventListener('click', () => {
-      if (!compare.has(p.product_id) && compare.ids().length >= MAX_COMPARE) { setStatus(status, `You can compare up to ${MAX_COMPARE} products.`, 'info'); return; }
-      if (!compare.has(p.product_id)) compare.toggle(p.product_id);
-      addBtn.textContent = 'Added to compare';
-      $('compare-link').hidden = false; $('compare-link').href = `/compare/?ids=${compare.ids().join(',')}`;
+      if (!compare.has(p.product_id) && compare.ids().length >= MAX_COMPARE) { cNote.textContent = `You can compare up to ${MAX_COMPARE} products.`; return; }
+      const had = compare.has(p.product_id); compare.toggle(p.product_id); syncC();
+      cNote.textContent = (had ? 'Removed from comparison. ' : 'Added to comparison. ') + compareGuidance(compare.ids().length);
     });
+    syncC();
 
     const media = productMedia(p, { eager: true }); media.classList.add('product-media-lg');
     body.replaceChildren(
@@ -44,7 +47,7 @@ async function start() {
       h('p', { class: 'product-brand' }, p.brand_name),
       h('h1', {}, p.name),
       h('p', { class: 'product-meta' }, categoryLabel(p.category), d.sizes.length ? ` · ${[...new Set(d.sizes.map((s) => `${s.size_value} ${s.size_unit}`))].join(', ')}` : '', ' · United States'),
-      h('div', { class: 'product-actions' }, addBtn, h('a', { id: 'compare-link', class: 'text-link', href: '/compare/', hidden: true }, 'Open comparison')),
+      h('div', { class: 'product-actions' }, addBtn, cLink), cNote,
       h('section', { class: 'detail-block', 'aria-labelledby': 'ing-h' },
         h('h2', { id: 'ing-h' }, 'Ingredients'),
         d.declaration ? [
