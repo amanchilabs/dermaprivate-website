@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /privacy/archive/
+Disallow: /terms/archive/
+Disallow: /content-rights/archive/
 
 Sitemap: https://www.dermaprivate.app/sitemap.xml
