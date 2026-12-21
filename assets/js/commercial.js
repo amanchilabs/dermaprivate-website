@@ -1,11 +1,13 @@
 // Commercial (retailer) data for the website. Everything here fails closed: unless COMMERCIAL_ENABLED and every row passes
 // the same freshness / eligibility rules as the app, nothing is shown. No URL is ever built here; only published
 // destination URLs on approved affiliate hosts are used, exactly as published.
-import { COMMERCIAL_ENABLED, CATALOG_MARKET, AFFILIATE_HOSTS, PREVIEW_ALLOW_HTTP } from './catalog-config.js';
+import { COMMERCIAL_ENABLED, CATALOG_MARKET, AFFILIATE_HOSTS, PREVIEW_ALLOW_HTTP, DESTINATION_CONTRACT } from './catalog-config.js';
 import { request, isUuid } from './catalog.js';
 
 export const commercialEnabled = () => COMMERCIAL_ENABLED === true;
 export const FRESH_MS = 26 * 60 * 60 * 1000;
+export const DEST_OBSERVED_MS = 48 * 60 * 60 * 1000; // price-independent contract: offer observation window
+const priceIndependent = () => DESTINATION_CONTRACT === 'price-independent';
 const t = (iso) => Date.parse(iso);
 export const isFresh = (iso, now = Date.now()) => Number.isFinite(t(iso)) && now - t(iso) <= FRESH_MS && t(iso) - now <= 5 * 60 * 1000;
 export const notExpired = (iso, now = Date.now()) => iso == null || (Number.isFinite(t(iso)) && t(iso) > now);
@@ -28,7 +30,13 @@ const COUNT_FIELDS = 'market_code,category,retailer_id,retailer_name,currency,pr
 export async function loadRetailerCounts(publicationId, category, signal) {
   if (!commercialEnabled()) return { state: 'off', rows: [] };
   const cat = category ? `&category=eq.${encodeURIComponent(category)}` : '';
-  const { rows } = await request('category_publisher_counts', `select=${COUNT_FIELDS}&market_code=eq.${CATALOG_MARKET}${cat}&order=retailer_name.asc,retailer_id.asc&limit=500`, { signal });
+  let rows;
+  if (priceIndependent()) {
+    const r = await request('category_destination_counts', `select=market_code,category,retailer_id,retailer_name,product_count,publication_id,network,category_link_verified_at,category_link_expires_at&market_code=eq.${CATALOG_MARKET}&publication_id=eq.${encodeURIComponent(publicationId)}${cat}&order=retailer_name.asc,retailer_id.asc&limit=500`, { signal });
+    rows = r.rows.map((x) => ({ ...x, currency: 'USD', link_verified_at: x.category_link_verified_at, link_expires_at: x.category_link_expires_at }));
+  } else {
+    rows = (await request('category_publisher_counts', `select=${COUNT_FIELDS}&market_code=eq.${CATALOG_MARKET}${cat}&order=retailer_name.asc,retailer_id.asc&limit=500`, { signal })).rows;
+  }
   if (!rows.length) return { state: 'empty', rows: [] };
   const now = Date.now();
   const ok = rows.filter((r) => r.publication_id === publicationId && r.market_code === CATALOG_MARKET && safeId(r.retailer_id) && typeof r.retailer_name === 'string' && r.retailer_name.length > 0 &&
@@ -49,10 +57,38 @@ export async function loadDestinations(publicationId, category, signal) {
 }
 
 const OFFER_FIELDS = 'publication_id,offer_id,product_id,retailer_id,retailer_name,network,destination_url,currency,price_amount,sale_price_amount,sale_valid_from,sale_valid_to,observed_at,expires_at,market_code,availability';
+const DEST_FIELDS = 'publication_id,offer_id,product_id,retailer_id,retailer_name,network,destination_url,currency,price_amount,price_observed_at,observed_at,availability_date,expires_at,market_code,availability,ships_to';
+
+/** Pure: turns product_destinations rows into website offers under the price-independent contract.
+ *  Destination valid = active publication, market and shipping, in-stock with stock evidence <= 26 h, observation <= 48 h, unexpired, approved host.
+ *  Price (never required): current <= 26 h, shown with a stale warning 26-48 h, hidden otherwise. A stale or missing price never hides a valid destination. */
+export function normalizeProductDestinations(rows, publicationId, now = Date.now()) {
+  const offers = []; const seen = new Set();
+  for (const r of rows) {
+    const url = safeDestination(r.destination_url);
+    if (!url || r.publication_id !== publicationId || r.market_code !== CATALOG_MARKET || !safeId(r.retailer_id) || !r.retailer_name || seen.has(r.retailer_id)) continue;
+    if (r.availability !== 'in_stock' || !Array.isArray(r.ships_to) || !r.ships_to.includes(CATALOG_MARKET)) continue;
+    if (!isFresh(r.availability_date, now) || !notExpired(r.expires_at, now)) continue;
+    if (!(Number.isFinite(t(r.observed_at)) && now - t(r.observed_at) <= DEST_OBSERVED_MS && t(r.observed_at) - now <= 5 * 60 * 1000)) continue;
+    const price = Number(r.price_amount); const pAge = now - t(r.price_observed_at);
+    const priceOk = r.currency === 'USD' && Number.isFinite(price) && price > 0 && Number.isFinite(pAge) && pAge >= -5 * 60 * 1000 && pAge <= DEST_OBSERVED_MS;
+    const validUntil = Math.min(t(r.availability_date) + FRESH_MS, t(r.observed_at) + DEST_OBSERVED_MS, r.expires_at == null ? Infinity : t(r.expires_at));
+    seen.add(r.retailer_id);
+    offers.push({ id: r.offer_id, retailerId: r.retailer_id, retailer: r.retailer_name, url, price: priceOk ? price : null, priceStale: priceOk && pAge > FRESH_MS, sale: null, currency: 'USD', observed: r.price_observed_at || r.observed_at, expires: r.expires_at, validUntil });
+  }
+  return offers;
+}
+
 /** Offers for one product: { state: 'off'|'empty'|'stale'|'ok', offers } */
 export async function loadOffers(productId, publicationId, signal) {
   if (!commercialEnabled()) return { state: 'off', offers: [] };
   if (!isUuid(productId)) return { state: 'empty', offers: [] };
+  if (priceIndependent()) {
+    const { rows } = await request('product_destinations', `select=${DEST_FIELDS}&market_code=eq.${CATALOG_MARKET}&publication_id=eq.${encodeURIComponent(publicationId)}&product_id=eq.${productId}&limit=100`, { signal });
+    if (!rows.length) return { state: 'empty', offers: [] };
+    const offers = normalizeProductDestinations(rows, publicationId);
+    return offers.length ? { state: 'ok', offers } : { state: 'stale', offers: [] };
+  }
   const { rows } = await request('offers', `select=${OFFER_FIELDS}&market_code=eq.${CATALOG_MARKET}&product_id=eq.${productId}&limit=100`, { signal });
   if (!rows.length) return { state: 'empty', offers: [] };
   const now = Date.now();
@@ -66,7 +102,7 @@ export async function loadOffers(productId, publicationId, signal) {
     const sale = Number(r.sale_price_amount);
     const saleLive = priceOk && Number.isFinite(sale) && sale > 0 && sale < price && (!r.sale_valid_from || t(r.sale_valid_from) <= now) && (!r.sale_valid_to || t(r.sale_valid_to) > now);
     seen.add(r.retailer_id);
-    offers.push({ id: r.offer_id, retailerId: r.retailer_id, retailer: r.retailer_name, url, price: priceOk ? price : null, sale: saleLive ? sale : null, currency: 'USD', observed: r.observed_at, expires: r.expires_at });
+    offers.push({ id: r.offer_id, retailerId: r.retailer_id, retailer: r.retailer_name, url, price: priceOk ? price : null, priceStale: false, sale: saleLive ? sale : null, currency: 'USD', observed: r.observed_at, expires: r.expires_at, validUntil: Math.min(t(r.observed_at) + FRESH_MS, r.expires_at == null ? Infinity : t(r.expires_at)) });
   }
   return offers.length ? { state: 'ok', offers } : { state: 'stale', offers: [] };
 }

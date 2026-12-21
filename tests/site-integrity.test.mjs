@@ -186,7 +186,9 @@ test('terms cover the required subjects and preserve consumer rights', () => {
   for (const subject of ['Who provides DermaPrivate', 'Who may use it', 'Not medical advice', 'Your responsibilities', 'Free features', 'DermaPrivate Pro', 'refunds', 'your own AI key', 'affiliate', 'shipping', 'backups and recovery', 'Intellectual property', 'Availability', 'Limitation of liability', 'Governing law', 'Changes to these terms', 'Contact']) {
     assert.ok(body.toLowerCase().includes(subject.toLowerCase()), `terms missing ${subject}`);
   }
-  assert.match(body, /one-time, non-consumable purchase\. It is not a subscription/);
+  assert.match(body, /price, billing period, renewal terms and any promotional offer are set by the App Store or Google Play/);
+  assert.match(body, /bought DermaPrivate Pro as a one-time purchase in DermaPrivate 1\.x.*remains valid/);
+  assert.doesNotMatch(body, /\$\d+\.\d\d|30-day|14-day|free trial|first year free/i, 'no unapproved price, trial or promotion claim');
   assert.match(body, /European Economic Area and the United Kingdom/);
   assert.match(body, /State of California/);
 });
@@ -368,4 +370,26 @@ test('product image URLs follow the app rules: plain https, no credentials or si
   assert.equal(safeImageUrl('https://img.example.com/a.jpg?w=400'), 'https://img.example.com/a.jpg?w=400');
   for (const bad of ['http://img.example.com/a.jpg', 'https://u:p@img.example.com/a.jpg', 'https://img.example.com/a.jpg#x', 'https://img.example.com/a.jpg?token=1', 'https://img.example.com/a.jpg?X-Amz-Signature=1', 'javascript:1', '', null, 'https://' + 'a'.repeat(2100)]) assert.equal(safeImageUrl(bad), null, String(bad).slice(0, 40));
   delete globalThis.sessionStorage;
+});
+
+test('price-independent destination contract: a stale or missing price never hides a valid destination; stale stock, expiry or bad host always does', async () => {
+  const { normalizeProductDestinations } = await import(pathToFileURL(path.join(root, 'assets', 'js', 'commercial.js')).href);
+  const cfg = readFileSync(path.join(root, 'assets', 'js', 'catalog-config.js'), 'utf8');
+  assert.match(cfg, /DESTINATION_CONTRACT\s*=\s*'offers'/, 'the unaccepted contract stays off until the catalog owner publishes and accepts it');
+  const now = Date.parse('2026-12-21T12:00:00Z'); const h = (n) => new Date(now - n * 3600000).toISOString();
+  const pub = 'pub-x'; const url = 'https://www.awin1.com/cread.php?awinmid=1&awinaffid=2&ued=https%3A%2F%2Fexample.com%2Fp';
+  const row = (o = {}) => ({ publication_id: pub, offer_id: 'o1', product_id: 'p', retailer_id: 'r1', retailer_name: 'R', network: 'awin', destination_url: url, currency: 'USD', price_amount: 10, price_observed_at: h(1), observed_at: h(1), availability_date: h(1), expires_at: null, market_code: 'US', availability: 'in_stock', ships_to: ['US'], ...o });
+  const n = (rows) => normalizeProductDestinations(rows, pub, now);
+  assert.equal(n([row()]).length, 1); assert.equal(n([row()])[0].price, 10); assert.equal(n([row()])[0].priceStale, false);
+  const warn = n([row({ price_observed_at: h(30) })]); assert.equal(warn.length, 1); assert.equal(warn[0].price, 10); assert.equal(warn[0].priceStale, true);
+  const hidden = n([row({ price_observed_at: h(50) })]); assert.equal(hidden.length, 1); assert.equal(hidden[0].price, null);
+  const none = n([row({ price_amount: null, price_observed_at: null })]); assert.equal(none.length, 1); assert.equal(none[0].price, null);
+  assert.equal(n([row({ availability_date: h(30) })]).length, 0, 'stale stock evidence hides the destination');
+  assert.equal(n([row({ observed_at: h(49) })]).length, 0);
+  assert.equal(n([row({ availability: 'out_of_stock' })]).length, 0);
+  assert.equal(n([row({ ships_to: ['CA'] })]).length, 0);
+  assert.equal(n([row({ expires_at: h(1) })]).length, 0, 'explicit expiry hides the destination');
+  assert.equal(n([row({ destination_url: 'https://evil.example/x' })]).length, 0);
+  assert.equal(n([row({ destination_url: 'http://www.awin1.com/cread.php?x=1' })]).length, 0);
+  assert.equal(n([row({ publication_id: 'other' })]).length, 0);
 });
