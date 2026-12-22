@@ -566,3 +566,20 @@ test('compare page shows a retailer call to action only through the shared safeg
   assert.match(fn, /o\.validUntil/);
   assert.match(fn, /See where to buy/);
 });
+
+test('Privacy section 7 distinguishes current requests, product identifiers, planned filters, on-device records and the provider logging caveat', () => {
+  const t = htmlFor('/privacy/').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  const s7 = t.slice(t.lastIndexOf('7. Product catalog and discovery services'), t.lastIndexOf('8. The website and browser storage'));
+  assert.match(s7, /What catalog requests contain today/);
+  assert.match(s7, /Product identifiers can indirectly reveal which products you use or are interested in/);
+  assert.match(s7, /saved, compared or associated with your routine/);
+  assert.match(s7, /planned for both the website and the mobile application/);
+  assert.doesNotMatch(s7, /planned for the mobile application and are not available/);
+  assert.match(s7, /not part of today's behavior/);
+  assert.match(s7, /mobile application capability and are evaluated on your device/);
+  assert.match(s7, /those logs may contain them/);
+  assert.match(s7, /retention of those logs follows our infrastructure providers' configurations/);
+  assert.doesNotMatch(s7, /\b\d+ (?:days|hours|months)\b/, 'no invented retention period');
+  assert.doesNotMatch(s7, /not included in catalog requests|never included/i, 'must not imply identifiers reveal nothing');
+  assert.match(s7, /AI and Data Use/);
+});
