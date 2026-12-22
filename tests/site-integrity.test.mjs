@@ -573,7 +573,7 @@ test('Privacy section 7 distinguishes current requests, product identifiers, pla
   const s7 = t.slice(t.lastIndexOf('7. Product catalog and discovery services'), t.lastIndexOf('8. The website and browser storage'));
   assert.match(s7, /What catalog requests contain today/);
   assert.match(s7, /Product identifiers can indirectly reveal which products you use or are interested in/);
-  assert.match(s7, /saved, compared or associated with your routine/);
+  assert.match(s7, /added to a routine or compared, including when you open your saved products/);
   assert.match(s7, /planned for both the website and the mobile application/);
   assert.doesNotMatch(s7, /planned for the mobile application and are not available/);
   assert.match(s7, /not part of today's behavior/);
