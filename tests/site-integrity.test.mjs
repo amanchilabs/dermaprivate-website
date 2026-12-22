@@ -277,7 +277,7 @@ test('Content Rights is the approved public statement: nine sections, contents, 
   assert.match(html, /class="doc-toc"/);
   assert.match(body, /AmanchiLabs LLC/);
   assert.doesNotMatch(html, /draft-banner|status-note|Open Beauty Facts|extraction|unapproved|\[date of publication\]|Previous version/);
-  assert.match(html, /datetime="2026-12-21"/);
+  assert.match(html, /datetime="2026-12-22"/);
   for (const other of ['/', '/terms/', '/affiliate-disclosure/']) assert.ok(htmlFor(other).includes('href="/content-rights/"'), `${other} links Content Rights`);
 });
 
@@ -462,7 +462,7 @@ test('Privacy menu is the same on every handwritten page and the policies carry 
     assert.match(m[1], /Privacy Overview[\s\S]*AI and Data Use[\s\S]*Terms of Service[\s\S]*Accessibility/);
   }
   for (const route of ['/privacy/', '/terms/', '/ai-data/', '/accessibility/', '/affiliate-disclosure/', '/about/']) {
-    assert.match(htmlFor(route), /<time class="effective-date" datetime="2026-12-21">December 21, 2026<\/time>/, `${route} date`);
+    assert.match(htmlFor(route), /<time class="effective-date" datetime="2026-12-22">December 22, 2026<\/time>/, `${route} date`);
     assert.doesNotMatch(htmlFor(route), /\[date of publication\]/);
   }
 });
@@ -526,7 +526,7 @@ test('Disclaimer is the approved DermaPrivate public page: eleven sections, cont
   for (const h of ['General informational purpose', 'Not medical or dermatological advice', 'Product and ingredient information', 'Personalized ingredient assessments', 'Skincare routines and intelligent guidance', 'Progress tracking and photographs', 'Artificial intelligence', 'Retailers and affiliate shopping', 'Third-party services', 'Customer responsibility and applicable rights', 'Contact']) assert.ok(body.includes(h), `missing ${h}`);
   assert.equal(canonical(html), 'https://www.dermaprivate.app/disclaimer/');
   assert.match(html, /class="doc-toc"/);
-  assert.match(html, /datetime="2026-12-21"/);
+  assert.match(html, /datetime="2026-12-22"/);
   assert.doesNotMatch(html, /draft-banner|status-note|unapproved|\[date of publication\]|Previous version|name="robots" content="noindex/);
   assert.doesNotMatch(body, /AmanchiLabs corporate website|\$\d|free trial/i);
   for (const other of ['/', '/privacy/', '/terms/', '/ai-data/', '/app/', '/support/']) assert.ok(htmlFor(other).includes('href="/disclaimer/"'), `${other} links the Disclaimer`);
