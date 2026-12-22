@@ -99,23 +99,20 @@
 <p>DermaPrivate does not automatically send your complete skincare history or your progress photographs to an AI provider. Where an AI feature supports photograph analysis, photographs are sent only when you explicitly select them and authorize the request.</p>
 <p>Your selected provider processes information under its own terms, privacy policy and account settings. For more information, see <a href="/ai-data/">AI and Data Use</a>.</p>
 <h2 id="s7">7. Product catalog and discovery services</h2>
-<p>DermaPrivate uses an online product catalog for product information, ingredient declarations, product imagery, retailer information and shopping destinations. Catalog requests can include:</p>
+<p>DermaPrivate uses a shared product catalog for skincare discovery, product information and ingredient declarations, product comparison, product imagery and retailer shopping destinations. The catalog service is hosted using Supabase. This section explains what catalog requests contain; section 8 describes the website in more detail.</p>
+<h3>What catalog requests contain</h3>
+<p>Catalog requests contain public catalog information and the choices you make on a search or browse screen. They can include:</p>
 <ul>
-<li>Product, brand or ingredient search terms.</li>
-<li>Product categories.</li>
-<li>Product identifiers, including products you open, compare, save or add to a routine.</li>
-<li>Your shipping country or shopping market.</li>
-<li>Requests for retailer or offer information. Tapping a retailer button sends an identifier for that offer so it can be re-checked.</li>
+<li>Ingredient words you type to include or leave out of a search.</li>
+<li>Identifiers of the products shown, opened, compared, saved or added to a routine, so their details and photos can be retrieved.</li>
+<li>The product category and the catalog market, which is currently the United States.</li>
+<li>Requests for retailer offers and shopping destinations. Tapping a retailer button sends an identifier for that offer so it can be re-checked.</li>
 </ul>
-<p>Our catalog service is hosted using Supabase. It and its infrastructure providers receive technical information such as your IP address, request details, browser or device information and request times, and their logs can include these details. The requests support product discovery, service operation and security.</p>
-<p>Requests do not include your name, profile answers, routines, notes, progress photographs or any account identifier. Your personal skincare profile is not uploaded as part of ordinary catalog browsing.</p>
-<h3>Catalog search and shopping</h3>
-<p>DermaPrivate uses a shared product catalog to provide skincare discovery, product information, comparison and retailer shopping features.</p>
-<p>When you search or browse the catalog, your device may send the search terms and filters you select, such as product names, brands, ingredients, categories, shopping country, currency, retailer and price range, to our catalog service.</p>
-<p>These requests are used to retrieve relevant product and shopping information. Like other internet services, the catalog service may receive technical connection information, including your IP address.</p>
-<p>Your saved skincare profile, personal ingredient preferences, routines, goals, adherence history, notes and progress photographs are not automatically transmitted through ordinary catalog search requests.</p>
-<p>Personalized ingredient assessments and routine-aware recommendations are evaluated on your device.</p>
-<p>Optional external AI functionality is governed separately by our <a href="/ai-data/">AI and Data Use</a> policy and requires your authorization before applicable information is transmitted to your selected AI provider.</p>
+<p>On the website today, searching by product or brand name and filtering by category or brand happen in your browser, and the words and choices themselves are not sent. Filters for shopping country, currency, retailer and price range are planned for the mobile application and are not available today. When they are offered, your selections will be sent to the catalog service in the same way, and this section applies to them from then on.</p>
+<p>These requests retrieve product and shopping information. Like other internet services, the catalog service and its infrastructure providers receive technical connection information such as your IP address, request details, browser or device information and request times, and their logs can include these details. The requests support product discovery, service operation and security. They do not include your name, an account identifier or any advertising identifier.</p>
+<h3>What stays on your device</h3>
+<p>Your saved skincare profile, personal ingredient preferences, routines, goals, adherence history, notes and progress photographs are not transmitted through catalog requests and are never turned into catalog search filters. Personalized ingredient assessments and routine-aware recommendations are a mobile application capability and are evaluated on your device. The website does not offer them and has no access to your personal skincare information.</p>
+<p>Optional external AI functionality is separate. It is governed by our <a href="/ai-data/">AI and Data Use</a> policy, uses your own provider key, and requires your authorization before any information is sent to the AI provider you select.</p>
 <h2 id="s8">8. The website and browser storage</h2>
 <p>You can browse the DermaPrivate website without creating an account. It provides product discovery, ingredient research, product comparison and retailer information. It does not provide a personal skincare account, routine management, progress photograph storage or AI key entry, and it never asks for an AI key. Our hosting and delivery providers receive technical information such as your IP address, browser, the page requested and the time, to deliver and protect the site.</p>
 <h3>Browsing the catalog</h3>
