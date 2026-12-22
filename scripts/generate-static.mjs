@@ -134,7 +134,7 @@ export function renderProduct(c, d, p) {
         </section>
         <section class="detail-block" aria-labelledby="buy-h" id="where-to-buy" data-commercial="off">
           <h2 id="buy-h">Where to buy</h2>
-          <div data-wtb-body><p>Retailer links appear here when JavaScript is on and the retailer information is current. We do not show a link or price unless it is current.</p></div>
+          <div data-wtb-body><p>The DermaPrivate website does not currently show retailer links or prices.</p></div>
         </section>
         <div class="detail-wide" data-app-note="product"></div>
         ${related.length ? `<section class="detail-block detail-wide" aria-labelledby="rel-h"><h2 id="rel-h">More to explore</h2><ul class="product-grid">${related.map(card).join('')}</ul></section>` : ''}
