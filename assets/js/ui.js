@@ -33,6 +33,18 @@ export function productCard(p, compare, staticIds) {
     h('label', { class: 'compare-check', for: check.id }, check, ' Compare'));
 }
 
+/** Plain listing card (no compare control) used where a generated page is refreshed from the current publication. */
+export function listingCard(p) {
+  return h('li', { class: 'product-card' },
+    productMedia(p),
+    h('p', { class: 'product-brand' }, p.brand_name),
+    h('h3', { class: 'product-name' }, h('a', { href: productUrl(p.product_id) }, p.name)),
+    h('p', { class: 'product-meta' }, categoryLabel(p.category)));
+}
+
+/** Source line under a declaration, identical on the runtime and the refreshed static product page. */
+export const sourceNote = (d) => `Source: ${d.declaration.source_name || 'DermaPrivate reviewer verification'}${d.declaration.license_ref ? ` (${d.declaration.license_ref})` : ''}. Ingredient order is as declared. No verification date is shown because the catalog does not record one for this product.`;
+
 const KEY = 'dp-compare';
 export const MAX_COMPARE = 4;
 /** Compare selection lives in sessionStorage only: it is cleared when the tab closes and never sent anywhere. */

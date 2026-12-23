@@ -1,7 +1,7 @@
-import { getProducts, getDeclaration, getPublication, loadStaticIds, isUuid, categoryLabel } from './catalog.js';
+import { getProducts, getDeclaration, getPublication, loadStaticIds, isUuid, categoryLabel, watchPublication } from './catalog.js';
 import { displayName, productPath } from './slug.js';
 import { hydrateWhereToBuy } from './where-to-buy.js';
-import { h, setStatus, errorMessage, publicationNote, compareStore, MAX_COMPARE, compareGuidance, productMedia, hydrateImages, appNote } from './ui.js';
+import { h, setStatus, errorMessage, publicationNote, compareStore, MAX_COMPARE, compareGuidance, productMedia, hydrateImages, appNote, sourceNote } from './ui.js';
 
 const $ = (id) => document.getElementById(id);
 const status = $('status'), body = $('product');
@@ -18,7 +18,7 @@ async function start() {
   setStatus(status, 'Loading product…', 'loading');
   try {
     const [[p], publication] = await Promise.all([getProducts([id]), getPublication().catch(() => null)]);
-    if (!p) { setStatus(status, 'We could not find that product in the published catalog. It may have been removed.', 'empty'); return; }
+    if (!p) { setStatus(status, 'This product is no longer in the published catalog. It may have been removed from the current selection. ', 'empty'); status.append(h('a', { class: 'text-link', href: '/discover/' }, 'Browse the current catalog')); return; }
     const d = await getDeclaration(p.formulation_id);
     const title = `${displayName(p)} — ingredients | DermaPrivate`;
     document.title = title;
@@ -53,7 +53,7 @@ async function start() {
         d.declaration ? [
           h('p', { class: 'declaration' }, d.declaration.declaration_text),
           d.ingredients.length ? h('ol', { class: 'ingredient-list' }, d.ingredients.map((i) => h('li', {}, i.raw_label))) : null,
-          h('p', { class: 'fine-print' }, `Source: ${d.declaration.source_name || 'DermaPrivate reviewer verification'}${d.declaration.license_ref ? ` (${d.declaration.license_ref})` : ''}. Ingredient order is as declared. No verification date is shown because the catalog does not record one for this product.`),
+          h('p', { class: 'fine-print' }, sourceNote(d)),
         ] : h('p', {}, 'The published ingredient declaration for this product is not available.')),
       h('section', { class: 'detail-block', 'aria-labelledby': 'buy-h', id: 'where-to-buy' },
         h('h2', { id: 'buy-h' }, 'Where to buy'),
@@ -62,6 +62,7 @@ async function start() {
       h('p', { class: 'fine-print' }, publicationNote(publication, false), ' Cosmetic information, not a diagnosis or treatment. Always check the label on the package you buy.'));
     setStatus(status, '');
     hydrateImages(body, [p], { eager: true });
+    if (publication) watchPublication(publication.publication_id);
     if (publication) hydrateWhereToBuy(document.getElementById('where-to-buy'), p.product_id, publication.publication_id, p.category);
   } catch (e) { setStatus(status, errorMessage(e), 'error'); }
 }

@@ -68,6 +68,30 @@ export async function getPublication(signal) {
   return rows[0];
 }
 
+/**
+ * Bounded refresh for a tab that stays open: after the tab has been hidden for `idleMs` (default 30 min) and becomes visible
+ * again, ONE lightweight publication check is made. If the publication changed since this page loaded, the page reloads
+ * (filters live in the URL). No timers, no polling, at most one request per resume, and at most one reload per 10 minutes.
+ */
+export function watchPublication(loadedId, { idleMs = 30 * 60 * 1000, now = () => Date.now() } = {}) {
+  if (!loadedId || typeof document === 'undefined') return;
+  let hiddenAt = null; let busy = false;
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = now(); return; }
+    if (hiddenAt == null || now() - hiddenAt < idleMs || busy) return;
+    hiddenAt = null; busy = true;
+    try {
+      const live = await getPublication();
+      if (live.publication_id === loadedId) return;
+      let last = 0; try { last = Number(sessionStorage.getItem('dp-resume-reload')) || 0; } catch { /* storage unavailable */ }
+      if (now() - last < 10 * 60 * 1000) return;
+      try { sessionStorage.setItem('dp-resume-reload', String(now())); } catch { /* storage unavailable */ }
+      location.reload();
+    } catch { /* a failed check changes nothing; the next resume tries again */ }
+    finally { busy = false; }
+  });
+}
+
 const INDEX_FIELDS = 'product_id,brand_id,brand_name,name,category,formulation_id';
 const CACHE_PREFIX = 'dp-catalog-index:';
 
