@@ -1,6 +1,6 @@
 import { getProducts, getDeclaration, getPublication, isUuid, categoryLabel, watchPublication } from './catalog.js';
 import { missingIds } from './reconcile.js';
-import { h, setStatus, errorMessage, productUrl, compareStore, MAX_COMPARE, productMedia, hydrateImages, appNote } from './ui.js';
+import { compareName, h, setStatus, errorMessage, productUrl, compareStore, MAX_COMPARE, productMedia, hydrateImages, appNote } from './ui.js';
 import { hydrateCompareBuy, DISCLOSURE } from './where-to-buy.js';
 import { commercialEnabled } from './commercial.js';
 
@@ -11,8 +11,8 @@ const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 /** Names every selected product that has left the catalog; nothing is removed or substituted until the visitor chooses to. */
 function removedNotice(missing, store) {
   const list = h('ul', { class: 'compare-removed-list' }, missing.map((id) => {
-    const btn = h('button', { type: 'button', class: 'button button-quiet', 'aria-label': `Remove product ${id.slice(0, 8)} from the comparison` }, 'Remove from comparison');
-    const li = h('li', {}, h('span', {}, `Product ${id.slice(0, 8)}: no longer in the published catalog. `), btn);
+    const btn = h('button', { type: 'button', class: 'button button-quiet', 'aria-label': `Remove ${compareName(id) || `product ${id.slice(0, 8)}`} from the comparison` }, 'Remove from comparison');
+    const li = h('li', {}, h('span', {}, `${compareName(id) || `Product ${id.slice(0, 8)}`}: no longer in the published catalog. `), btn);
     btn.addEventListener('click', () => {
       if (store.has(id)) store.toggle(id);
       const rest = (new URLSearchParams(location.search).get('ids') || '').split(',').filter((x) => x && x !== id);

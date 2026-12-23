@@ -22,6 +22,9 @@ export function alternativesFor(products, product, limit = 6) {
 export const liveCategories = (products) => [...new Set(products.map((p) => p.category))].sort();
 
 /**
+ * Note: an index served from the session cache is keyed by the publication id the live check just returned, and was stored only after a
+ * complete read of that immutable publication, so it is a full, current index (index.stale is false only in that case).
+ *
  * Outcome of comparing a static page with the live publication.
  *  current    – same publication: leave the page alone.
  *  changed    – a newer publication was read in full: the page can be reconciled and absence is confirmed.

@@ -15,7 +15,7 @@ if (btn) {
   const sync = () => { btn.textContent = store.has(id) ? 'Remove from compare' : 'Add to compare'; const n = store.ids().length; link.hidden = n < 2; link.textContent = `Compare ${n} products`; link.href = `/compare/?ids=${store.ids().join(',')}`; };
   btn.addEventListener('click', () => {
     if (!store.has(id) && store.ids().length >= MAX_COMPARE) { note.textContent = `You can compare up to ${MAX_COMPARE} products.`; return; }
-    const had = store.has(id); store.toggle(id); sync(); note.textContent = (had ? 'Removed from comparison. ' : 'Added to comparison. ') + compareGuidance(store.ids().length);
+    const had = store.has(id); store.toggle(id, null, document.querySelector('h1')?.textContent); sync(); note.textContent = (had ? 'Removed from comparison. ' : 'Added to comparison. ') + compareGuidance(store.ids().length);
   });
   sync(); if (store.ids().length) note.textContent = compareGuidance(store.ids().length);
 }

@@ -20,6 +20,10 @@ async function check(pageId) {
   return { state, live: index.publication, index };
 }
 
+function setMeta(key, value, attr = 'name') {
+  const m = document.head.querySelector(`meta[${attr}="${key}"]`); if (m) m.setAttribute('content', value);
+}
+const trunc = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/[\s,]+\S*$/, '')}…`);
 function setRobots(value) {
   let m = document.head.querySelector('meta[name="robots"]');
   if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'robots'); document.head.append(m); }
@@ -56,7 +60,11 @@ export async function reconcileListing(body) {
     if (items.length) {
       grid.replaceChildren(...items.map((p) => listingCard(p)));
       hydrateImages(grid, items);
-      if (scope.brand && items.length < 3) setRobots('noindex, follow');
+      if (scope.brand) setRobots(items.length < 3 ? 'noindex, follow' : 'index, follow');
+      const n = items.length;
+      const fix = (t) => (scope.brand ? t.replace(/^\d+ /, `${n} `).replace(/ products? in the/, ` product${n === 1 ? '' : 's'} in the`) : t.replace(/for \d+ products/, `for ${n} products`).replace(/^Browse \d+ /, `Browse ${n} `));
+      document.title = fix(document.title);
+      for (const [k, a] of [['description', 'name'], ['og:title', 'property'], ['og:description', 'property']]) { const m = document.head.querySelector(`meta[${a}="${k}"]`); if (m) m.setAttribute('content', fix(m.getAttribute('content') || '')); }
     } else {
       grid.replaceChildren();
       if (lede) lede.textContent = 'No products are currently published here. They may have been removed from the current selection.';
@@ -86,6 +94,7 @@ export async function reconcileProduct(page) {
     if (!p) {                       // confirmed: the current catalog was read and this product is not in it
       result.state = 'removed';
       document.title = 'Product no longer in the catalog | DermaPrivate'; setRobots('noindex, follow');
+      setMeta('og:title', document.title, 'property'); setMeta('description', 'This product is no longer in the published DermaPrivate catalog.'); setMeta('og:description', 'This product is no longer in the published DermaPrivate catalog.', 'property');
       const similar = alternativesFor(r.index.products, { category: page.dataset.category, brand_id: page.dataset.brand });
       article.replaceChildren(
         h('h1', {}, 'This product is no longer in the published catalog'),
@@ -99,10 +108,13 @@ export async function reconcileProduct(page) {
     const set = (sel, text) => { const el = $(sel, article); if (el) el.textContent = text; };
     set('h1', p.name);
     const brand = $('.product-brand a', article); if (brand) { brand.textContent = p.brand_name; brand.href = `/discover/?brand=${encodeURIComponent(p.brand_id)}`; }
-    document.title = `${displayName(p)} ingredients | DermaPrivate`;
+    const title = `${displayName(p)} ingredients | DermaPrivate`;
+    document.title = title; setMeta('og:title', title, 'property');
     const block = $('section[aria-labelledby="ing-h"]', article);
     try {
       const d = await getDeclaration(p.formulation_id);
+      const desc = trunc(`${displayName(p)}: ${d.ingredients.length} ingredients as published, starting with ${d.ingredients.slice(0, 2).map((i) => i.raw_label).join(', ')}. ${categoryLabel(p.category)} ingredient declaration.`, 158);
+      setMeta('description', desc); setMeta('og:description', desc, 'property');
       set('.product-meta', `${categoryLabel(p.category)}${d.sizes.length ? ` · ${[...new Set(d.sizes.map((s) => `${s.size_value} ${s.size_unit}`))].join(', ')}` : ''} · United States`);
       block.replaceChildren(h('h2', { id: 'ing-h' }, 'Ingredients'),
         ...(d.declaration ? [h('p', { class: 'declaration' }, d.declaration.declaration_text), d.ingredients.length ? h('ol', { class: 'ingredient-list' }, d.ingredients.map((i) => h('li', {}, i.raw_label))) : null, h('p', { class: 'fine-print' }, `${sourceNote(d)} Always check the label on the package you buy.`)]

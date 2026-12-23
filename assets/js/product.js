@@ -36,7 +36,7 @@ async function start() {
     const syncC = () => { const n = compare.ids().length; cLink.hidden = n < 2; cLink.textContent = `Compare ${n} products`; cLink.href = `/compare/?ids=${compare.ids().join(',')}`; addBtn.textContent = compare.has(p.product_id) ? 'Remove from compare' : 'Add to compare'; };
     addBtn.addEventListener('click', () => {
       if (!compare.has(p.product_id) && compare.ids().length >= MAX_COMPARE) { cNote.textContent = `You can compare up to ${MAX_COMPARE} products.`; return; }
-      const had = compare.has(p.product_id); compare.toggle(p.product_id); syncC();
+      const had = compare.has(p.product_id); compare.toggle(p.product_id, null, displayName(p)); syncC();
       cNote.textContent = (had ? 'Removed from comparison. ' : 'Added to comparison. ') + compareGuidance(compare.ids().length);
     });
     syncC();
