@@ -113,7 +113,7 @@ export function renderProduct(c, d, p) {
   const desc = trunc(`${displayName(p)}: ${p.ingredients.length} ingredients as published, starting with ${first}. ${label(p.category)} ingredient declaration.`, 158);
   const related = [...d.brands.find((b) => b.brand_id === p.brand_id).products.filter((x) => x.product_id !== p.product_id), ...d.categories.find(([k]) => k === p.category)[1].filter((x) => x.brand_id !== p.brand_id)].slice(0, 6);
   const trail = [['/discover/', 'Discover'], [categoryPath(p.category), plural(p.category)], [null, p.name]];
-  const main = `    <section class="container product-page" data-product-id="${esc(p.product_id)}">
+  const main = `    <section class="container product-page" data-product-id="${esc(p.product_id)}" data-publication="${esc(d.publication.publication_id)}" data-category="${esc(p.category)}" data-brand="${esc(p.brand_id)}">
       ${crumbs(trail)}
       <article>
         <div class="product-hero">
@@ -145,9 +145,9 @@ export function renderProduct(c, d, p) {
   return { route, html: page(c, { route, title: `${displayName(p)} ingredients | DermaPrivate`, desc, main, ld, scripts: '  <script type="module" src="/assets/js/static-product.js"></script>\n' }) };
 }
 
-function listing(c, { route, title, desc, h1, lede, items, trail, robots, extra }) {
+function listing(c, { route, title, desc, h1, lede, items, trail, robots, extra, kind, key, pub }) {
   const main = `    <section class="catalog-hero"><div class="container">${crumbs(trail)}<h1>${esc(h1)}</h1><p class="catalog-lede">${lede}</p>${extra || ''}</div></section>
-    <section class="container catalog-body" aria-label="Products"><ul class="product-grid">${items.map(card).join('')}</ul>
+    <section class="container catalog-body" aria-label="Products" data-listing="${kind}" data-key="${esc(key)}" data-publication="${esc(pub)}"><ul class="product-grid">${items.map(card).join('')}</ul>
       <p class="fine-print">Ingredient lists are shown as published and may differ from the package you buy. This website does not show retailer links or prices yet. Cosmetic information, not a diagnosis or treatment.</p></section>`;
   return { route, html: page(c, { route, title, desc, robots, main, ld: [crumbLd(trail)], scripts: '  <script type="module" src="/assets/js/static-media.js"></script>\n' }) };
 }
@@ -159,13 +159,13 @@ export function generate(d) {
   for (const [cat, items] of d.categories) {
     const route = categoryPath(cat);
     const r = listing(c, { route, title: `${plural(cat)}: ingredient lists for ${items.length} products | DermaPrivate`, desc: `Browse ${items.length} ${plural(cat).toLowerCase()} in the DermaPrivate catalog and read each published ingredient declaration.`,
-      h1: plural(cat), lede: `${items.length} products in the DermaPrivate catalog, each with its ingredient declaration as published. <a href="/discover/?category=${encodeURIComponent(cat)}">Search and filter this category</a>.`, items, trail: [['/discover/', 'Discover'], [null, plural(cat)]] });
+      h1: plural(cat), lede: `<span data-count-line>${items.length} products</span> in the DermaPrivate catalog, each with its ingredient declaration as published. <a href="/discover/?category=${encodeURIComponent(cat)}">Search and filter this category</a>.`, items, kind: 'category', key: cat, pub: d.publication.publication_id, trail: [['/discover/', 'Discover'], [null, plural(cat)]] });
     out.set(`${route.slice(1)}index.html`, r.html);
   }
   for (const b of d.brands) {
     const route = brandPath(b);
     const r = listing(c, { route, title: `${b.brand_name}: ingredient lists | DermaPrivate`, desc: `${b.products.length} ${b.brand_name} product${b.products.length === 1 ? '' : 's'} in the DermaPrivate catalog, with published ingredient declarations.`,
-      h1: b.brand_name, lede: `${b.products.length} product${b.products.length === 1 ? '' : 's'} in the DermaPrivate catalog.`, items: b.products, trail: [['/discover/', 'Discover'], ['/brands/', 'Brands'], [null, b.brand_name]], robots: b.products.length < 3 ? 'noindex, follow' : undefined });
+      h1: b.brand_name, lede: `<span data-count-line>${b.products.length} product${b.products.length === 1 ? '' : 's'}</span> in the DermaPrivate catalog.`, items: b.products, kind: 'brand', key: b.brand_id, pub: d.publication.publication_id, trail: [['/discover/', 'Discover'], ['/brands/', 'Brands'], [null, b.brand_name]], robots: b.products.length < 3 ? 'noindex, follow' : undefined });
     out.set(`${route.slice(1)}index.html`, r.html);
   }
   const trail = [['/discover/', 'Discover'], [null, 'Brands']];

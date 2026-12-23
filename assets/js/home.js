@@ -1,4 +1,4 @@
-import { loadIndex, loadStaticIds, categoryLabel } from './catalog.js';
+import { loadIndex, loadStaticIds, categoryLabel, watchPublication } from './catalog.js';
 import { h, productMedia, productHref, setStatus, hydrateImages } from './ui.js';
 import { brandPath } from './slug.js';
 
@@ -9,6 +9,7 @@ if (sel) {
   try {
     const idx = await loadIndex();
     const staticIds = await loadStaticIds(idx.publication.publication_id);
+    if (!idx.stale) watchPublication(idx.publication.publication_id);
     // Deterministic per publication: one product from each of up to 6 categories, chosen by a stable hash, never by popularity or sales.
     const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const byCat = new Map();

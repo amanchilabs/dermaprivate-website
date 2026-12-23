@@ -68,7 +68,31 @@ export async function getPublication(signal) {
   return rows[0];
 }
 
-const INDEX_FIELDS = 'product_id,brand_id,brand_name,name,category,formulation_id';
+/**
+ * Bounded refresh for a tab that stays open: after the tab has been hidden for `idleMs` (default 30 min) and becomes visible
+ * again, ONE lightweight publication check is made. If the publication changed since this page loaded, the page reloads
+ * (filters live in the URL). No timers, no polling, at most one request per resume, and at most one reload per 10 minutes.
+ */
+export function watchPublication(loadedId, { idleMs = 30 * 60 * 1000, now = () => Date.now() } = {}) {
+  if (!loadedId || typeof document === 'undefined') return;
+  let hiddenAt = null; let busy = false;
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = now(); return; }
+    if (hiddenAt == null || now() - hiddenAt < idleMs || busy) return;
+    hiddenAt = null; busy = true;
+    try {
+      const live = await getPublication();
+      if (live.publication_id === loadedId) return;
+      let last = 0; try { last = Number(sessionStorage.getItem('dp-resume-reload')) || 0; } catch { /* storage unavailable */ }
+      if (now() - last < 10 * 60 * 1000) return;
+      try { sessionStorage.setItem('dp-resume-reload', String(now())); } catch { /* storage unavailable */ }
+      location.reload();
+    } catch { /* a failed check changes nothing; the next resume tries again */ }
+    finally { busy = false; }
+  });
+}
+
+const INDEX_FIELDS = 'product_id,brand_id,brand_name,name,category,formulation_id,publication_id';
 const CACHE_PREFIX = 'dp-catalog-index:';
 
 /**
@@ -84,17 +108,24 @@ export async function loadIndex(signal) {
     if (cached) return { ...cached, stale: true };
     throw e;
   }
-  const key = CACHE_PREFIX + publication.publication_id;
+  let key = CACHE_PREFIX + publication.publication_id;
   try {
     const hit = JSON.parse(sessionStorage.getItem(key) || 'null');
     if (hit && Array.isArray(hit.products)) return { publication, products: hit.products, stale: false };
   } catch { /* storage unavailable or damaged: fetch */ }
-  const products = [];
-  for (let offset = 0; ; offset += 1000) {
-    const { rows } = await request('capability_products', `select=${INDEX_FIELDS}&${market}&ingredient_eligible=eq.true&order=brand_name.asc,name.asc,product_id.asc&limit=1000&offset=${offset}`, { signal });
-    products.push(...rows);
-    if (rows.length < 1000) break;
+  // Every row must belong to the publication this index is cached under; if the catalog rotated while the pages were read, start over once.
+  let products = null;
+  for (let attempt = 0; attempt < 2 && !products; attempt++) {
+    const got = [];
+    for (let offset = 0; ; offset += 1000) {
+      const { rows } = await request('capability_products', `select=${INDEX_FIELDS}&${market}&ingredient_eligible=eq.true&order=brand_name.asc,name.asc,product_id.asc&limit=1000&offset=${offset}`, { signal });
+      got.push(...rows);
+      if (rows.length < 1000) break;
+    }
+    if (got.every((r) => r.publication_id === undefined || r.publication_id === publication.publication_id)) products = got.map(({ publication_id, ...rest }) => rest);
+    else { publication = await getPublication(signal); key = CACHE_PREFIX + publication.publication_id; }
   }
+  if (!products) throw new CatalogError('service', 'The catalog changed while it was being read. Please try again.');
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (k && k.startsWith(CACHE_PREFIX)) sessionStorage.removeItem(k); }
     sessionStorage.setItem(key, JSON.stringify({ products }));

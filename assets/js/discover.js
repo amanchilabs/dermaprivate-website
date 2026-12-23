@@ -1,4 +1,4 @@
-import { loadIndex, loadStaticIds, searchIngredient, cleanTerm, categoryLabel } from './catalog.js';
+import { loadIndex, loadStaticIds, searchIngredient, cleanTerm, categoryLabel, watchPublication } from './catalog.js';
 import { h, productCard, compareStore, setStatus, publicationNote, errorMessage, hydrateImages, mountAppNotes } from './ui.js';
 
 mountAppNotes();
@@ -118,6 +118,7 @@ async function start() {
     return;
   }
   staticIds = await loadStaticIds(index.publication.publication_id);
+  if (!index.stale) watchPublication(index.publication.publication_id);
   note.textContent = publicationNote(index.publication, index.stale);
   fillFilters(index.products, state());
   await render();

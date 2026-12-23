@@ -24,7 +24,7 @@ export function productCard(p, compare, staticIds) {
   const selected = compare.has(p.product_id);
   const check = h('input', { type: 'checkbox', id: `cmp-${p.product_id}`, checked: selected });
   check.checked = selected;
-  check.addEventListener('change', () => compare.toggle(p.product_id, check));
+  check.addEventListener('change', () => compare.toggle(p.product_id, check, displayName(p)));
   return h('li', { class: 'product-card' },
     productMedia(p),
     h('p', { class: 'product-brand' }, p.brand_name),
@@ -33,8 +33,23 @@ export function productCard(p, compare, staticIds) {
     h('label', { class: 'compare-check', for: check.id }, check, ' Compare'));
 }
 
-const KEY = 'dp-compare';
+/** Plain listing card (no compare control) used where a generated page is refreshed from the current publication. */
+export function listingCard(p) {
+  return h('li', { class: 'product-card' },
+    productMedia(p),
+    h('p', { class: 'product-brand' }, p.brand_name),
+    h('h3', { class: 'product-name' }, h('a', { href: productUrl(p.product_id) }, p.name)),
+    h('p', { class: 'product-meta' }, categoryLabel(p.category)));
+}
+
+/** Source line under a declaration, identical on the runtime and the refreshed static product page. */
+export const sourceNote = (d) => `Source: ${d.declaration.source_name || 'DermaPrivate reviewer verification'}${d.declaration.license_ref ? ` (${d.declaration.license_ref})` : ''}. Ingredient order is as declared. No verification date is shown because the catalog does not record one for this product.`;
+
+const KEY = 'dp-compare', NAMES = 'dp-compare-names';
 export const MAX_COMPARE = 4;
+/** Name the visitor saw when they selected a product (same tab only), so a product that later leaves the catalog can still be named. */
+export function compareName(id) { try { return JSON.parse(sessionStorage.getItem(NAMES) || '{}')[id] || null; } catch { return null; } }
+function rememberName(id, name) { if (!name) return; try { const m = JSON.parse(sessionStorage.getItem(NAMES) || '{}'); m[id] = String(name).slice(0, 120); sessionStorage.setItem(NAMES, JSON.stringify(m)); } catch { /* unavailable */ } }
 /** Compare selection lives in sessionStorage only: it is cleared when the tab closes and never sent anywhere. */
 export function compareStore(onChange) {
   const read = () => { try { const v = JSON.parse(sessionStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v.slice(0, MAX_COMPARE) : []; } catch { return []; } };
@@ -43,10 +58,10 @@ export function compareStore(onChange) {
   return {
     ids: () => [...ids],
     has: (id) => ids.includes(id),
-    toggle(id, box) {
+    toggle(id, box, name) {
       if (ids.includes(id)) ids = ids.filter((x) => x !== id);
       else if (ids.length >= MAX_COMPARE) { if (box) box.checked = false; onChange && onChange(ids, `You can compare up to ${MAX_COMPARE} products.`); return; }
-      else ids = [...ids, id];
+      else { ids = [...ids, id]; rememberName(id, name); }
       save();
     },
     clear() { ids = []; save(); },
@@ -74,7 +89,7 @@ export function errorMessage(e) {
 
 import { PREVIEW_ALLOW_HTTP } from './catalog-config.js';
 import { safeImageUrl, getImages } from './catalog.js';
-import { productPath } from './slug.js';
+import { productPath, displayName } from './slug.js';
 export { productPath };
 
 const KNOWN = new Set(['cleanser', 'serum', 'moisturizer', 'sunscreen', 'toner', 'exfoliant', 'face_mask']);
