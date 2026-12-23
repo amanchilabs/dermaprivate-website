@@ -68,6 +68,8 @@ export async function reconcileListing(body) {
     } else {
       grid.replaceChildren();
       if (lede) lede.textContent = 'No products are currently published here. They may have been removed from the current selection.';
+      document.title = 'No products currently published | DermaPrivate';
+      for (const [k, a] of [['description', 'name'], ['og:title', 'property'], ['og:description', 'property']]) setMeta(k, k === 'og:title' ? document.title : 'No products are currently published on this page.', a);
       grid.after(h('div', { class: 'catalog-status', 'data-reconcile-empty': true, 'data-kind': 'empty', role: 'status' }, h('p', {}, 'There are no products in the current catalog for this page.'), altLinks(r.index.products)));
       setRobots('noindex, follow');
     }
@@ -120,6 +122,7 @@ export async function reconcileProduct(page) {
         ...(d.declaration ? [h('p', { class: 'declaration' }, d.declaration.declaration_text), d.ingredients.length ? h('ol', { class: 'ingredient-list' }, d.ingredients.map((i) => h('li', {}, i.raw_label))) : null, h('p', { class: 'fine-print' }, `${sourceNote(d)} Always check the label on the package you buy.`)]
           : [h('p', {}, 'The published ingredient declaration for this product is not available.')]).filter(Boolean));
     } catch {                      // the product is current but its ingredient list could not be read: say so, never present the old list as current
+      setMeta('description', `${displayName(p)} in the DermaPrivate catalog.`); setMeta('og:description', `${displayName(p)} in the DermaPrivate catalog.`, 'property');
       block.prepend(h('p', { class: 'catalog-status', role: 'status', 'data-kind': 'info', 'data-reconcile-note': true }, 'The current ingredient list could not be loaded just now. The list below is from an earlier publication and may be out of date.'));
     }
     const rel = $('[aria-labelledby="rel-h"]', article);
